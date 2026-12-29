@@ -593,6 +593,8 @@ private fun EmergencyScreen() {
 
 @Composable
 private fun TripScreen() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("driver_assistant", 0) }
     val tasks = listOf(
         "فحص ضغط الإطارات والإطار الاحتياطي",
         "فحص زيت المحرك وسائل التبريد",
@@ -603,7 +605,9 @@ private fun TripScreen() {
         "تجهيز ماء للشرب وحقيبة إسعافات أولية",
         "التأكد من الوقود قبل الانطلاق"
     )
-    val checked = remember { mutableStateListOf<Boolean>().apply { repeat(tasks.size) { add(false) } } }
+    val checked = remember { mutableStateListOf<Boolean>().apply {
+        tasks.indices.forEach { index -> add(prefs.getBoolean("trip_check_$index", false)) }
+    } }
     val done = checked.count { it }
     PageColumn {
         SectionTitle("قائمة فحص قبل السفر 🧳", "علّم على كل خطوة بعد التأكد منها")
@@ -617,12 +621,20 @@ private fun TripScreen() {
         tasks.forEachIndexed { index, task ->
             Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(13.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = checked[index], onCheckedChange = { checked[index] = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
+                    Checkbox(checked = checked[index], onCheckedChange = {
+                        checked[index] = it
+                        prefs.edit().putBoolean("trip_check_$index", it).apply()
+                    }, colors = CheckboxDefaults.colors(checkedColor = Gold))
                     Text(task, color = if (checked[index]) Muted else Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
                 }
             }
         }
-        OutlinedButton(onClick = { for (i in checked.indices) checked[i] = false }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = {
+            for (i in checked.indices) {
+                checked[i] = false
+                prefs.edit().putBoolean("trip_check_$i", false).apply()
+            }
+        }, modifier = Modifier.fillMaxWidth()) {
             Text("إعادة ضبط القائمة")
         }
         Text("هذه القائمة تذكيرية ولا تغني عن الفحص الفني، خصوصاً قبل السفر لمسافات طويلة.", color = Muted, fontSize = 11.sp)
