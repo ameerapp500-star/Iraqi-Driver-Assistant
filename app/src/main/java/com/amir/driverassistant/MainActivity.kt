@@ -253,7 +253,9 @@ private fun DarbakApp() {
                                 onWarnings = { tab = 1 },
                                 onDiagnosis = { tab = 2 },
                                 onGarage = { tab = 3 },
-                                onMore = { tab = 4 }
+                                onMore = { tab = 4 },
+                                onGuide = { tab = 6 },
+                                onDiscover = { tab = 5 }
                             )
                             tab == 1 -> WarningLibrary { selectedWarning = it }
                             tab == 2 -> DiagnosisScreen()
@@ -333,7 +335,7 @@ private fun FeatureCard(title: String, subtitle: String, icon: androidx.compose.
 }
 
 @Composable
-private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage: () -> Unit, onMore: () -> Unit) {
+private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage: () -> Unit, onMore: () -> Unit, onGuide: () -> Unit, onDiscover: () -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("darbak", Context.MODE_PRIVATE) }
     val car = remember { mutableStateOf(prefs.getString("car_name", "") ?: "") }
@@ -364,8 +366,8 @@ private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage
         item { FeatureCard("تشخيص بالصور والصوت", "صوّر العلامة أو سجّل صوت السيارة", Icons.Default.Mic, Mint, onDiagnosis) }
         item { FeatureCard("موسوعة علامات الطبلون", "صور ورموز ومعنى كل تحذير وطريقة التصرف", Icons.Default.Warning, Amber, onWarnings) }
         item { FeatureCard("كراج سيارتي", "بيانات السيارة والصيانة والتذكيرات", Icons.Default.DirectionsCar, Cyan, onGarage) }
-        item { FeatureCard("دلّيني", "شرطة، مستشفى، بنچرجي، وقود وورش قريبة", Icons.Default.Place, Mint) { onMore() } }
-        item { FeatureCard("اكتشف دربك", "تعرف على كل إمكانيات التطبيق", Icons.Default.Explore, Cyan) { onMore() } }
+        item { FeatureCard("دلّيني", "شرطة، مستشفى، بنچرجي، وقود وورش قريبة", Icons.Default.Place, Mint, onGuide) }
+        item { FeatureCard("اكتشف دربك", "تعرف على كل إمكانيات التطبيق", Icons.Default.Explore, Cyan, onDiscover) }
         item { FeatureCard("مساعد الطريق", "الطوارئ، فحص قبل السفر، وإرشادات السلامة", Icons.Default.Route, Mint, onMore) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10283A)), shape = RoundedCornerShape(20.dp)) {
