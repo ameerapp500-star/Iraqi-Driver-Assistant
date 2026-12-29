@@ -18,7 +18,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +51,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
@@ -118,7 +132,7 @@ private fun DarbakApp() {
     var selectedWarning by remember { mutableStateOf<Warning?>(null) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(2100); splash = false }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(4700); splash = false }
     BackHandler(enabled = !splash && (drawerState.isOpen || selectedWarning != null || tab != 0)) {
         scope.launch {
             when {
@@ -288,39 +302,123 @@ private fun BrandMark(size: Int) {
 
 @Composable
 private fun SplashScreen() {
+    val reveal by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 4300, easing = LinearEasing),
+        label = "cinematic-logo-reveal"
+    )
+    val glow = rememberInfiniteTransition(label = "logo-glow")
+    val pulse by glow.animateFloat(
+        initialValue = 0.72f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "logo-pulse"
+    )
+    val titleAlpha = ((reveal - 0.58f) / 0.42f).coerceIn(0f, 1f)
     Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF020812), Color(0xFF092238), Color(0xFF020812)))
-        ),
+        Modifier.fillMaxSize().background(Color(0xFF020306)),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.size(310.dp).clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color(0xFF164D66).copy(alpha = .72f), Color.Transparent)))
-        )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(15.dp)
-        ) {
-            Box(
-                Modifier.size(176.dp).clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFF123A50), Color(0xFF071522))))
-                    .border(1.dp, Cyan.copy(alpha = .5f), CircleShape)
-                    .padding(17.dp),
-                contentAlignment = Alignment.Center
-            ) { BrandMark(142) }
-            Text("دربك", color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.Black)
-            Text("مساعد السائق العراقي", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text("طريقك أأمن… وكل مشوار محسوب", color = Soft, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                repeat(3) { Box(Modifier.size(6.dp).clip(CircleShape).background(if (it == 1) Mint else Cyan.copy(alpha = .35f))) }
+        Canvas(Modifier.fillMaxWidth().height(238.dp).padding(horizontal = 8.dp)) {
+            val sx = size.width / 320f
+            val sy = size.height / 210f
+            scale(sx, sy, pivot = Offset.Zero) {
+                val t = reveal.coerceIn(0f, 1f)
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF17212B).copy(alpha = .82f), Color(0xFF05070B), Color.Black),
+                        center = Offset(160f, 103f), radius = 190f
+                    ),
+                    size = androidx.compose.ui.geometry.Size(320f, 210f)
+                )
+                val electric = Path().apply {
+                    moveTo(-12f, 132f); lineTo(17f, 121f); lineTo(31f, 126f)
+                    lineTo(43f, 111f); lineTo(57f, 115f); lineTo(70f, 96f)
+                    lineTo(86f, 101f); lineTo(98f, 88f)
+                }
+                val electricRight = Path().apply {
+                    moveTo(224f, 102f); lineTo(244f, 89f); lineTo(258f, 97f)
+                    lineTo(273f, 77f); lineTo(286f, 84f); lineTo(303f, 63f); lineTo(332f, 72f)
+                }
+                val boltAlpha = (.18f + .82f * t) * pulse
+                listOf(electric, electricRight).forEach { path ->
+                    drawPath(path, Color(0xFF79CFFF).copy(alpha = boltAlpha * .16f), style = Stroke(12f, cap = StrokeCap.Round))
+                    drawPath(path, Color(0xFF8EDBFF).copy(alpha = boltAlpha * .55f), style = Stroke(4f, cap = StrokeCap.Round))
+                    drawPath(path, Color.White.copy(alpha = boltAlpha), style = Stroke(1.25f, cap = StrokeCap.Round))
+                }
+                // Precision gear ring behind the car.
+                val gearCenter = Offset(93f, 105f)
+                for (i in 0 until 12) {
+                    val a = Math.toRadians((i * 30).toDouble())
+                    val x1 = gearCenter.x + kotlin.math.cos(a).toFloat() * 39f
+                    val y1 = gearCenter.y + kotlin.math.sin(a).toFloat() * 39f
+                    val x2 = gearCenter.x + kotlin.math.cos(a).toFloat() * 49f
+                    val y2 = gearCenter.y + kotlin.math.sin(a).toFloat() * 49f
+                    drawLine(Color(0xFFD8E0E8).copy(alpha = .72f * t), Offset(x1,y1), Offset(x2,y2), 5f, cap = StrokeCap.Square)
+                }
+                drawCircle(Color(0xFFB7C4D2).copy(alpha = .12f * t), 43f, gearCenter, style = Stroke(3.5f))
+                drawCircle(Color(0xFFFFC66E).copy(alpha = .75f * t), 35f, gearCenter, style = Stroke(1.5f))
+                // Car outline with a premium brushed-metal highlight.
+                val car = Path().apply {
+                    moveTo(39f, 126f); lineTo(49f, 105f); cubicTo(51f, 99f, 58f, 94f, 66f, 94f)
+                    lineTo(102f, 90f); lineTo(123f, 69f); cubicTo(127f, 65f, 133f, 62f, 141f, 62f)
+                    lineTo(178f, 62f); cubicTo(184f, 62f, 191f, 66f, 196f, 72f)
+                    lineTo(212f, 92f); lineTo(244f, 96f); cubicTo(252f, 98f, 260f, 103f, 264f, 111f)
+                    lineTo(272f, 126f); lineTo(272f, 137f); lineTo(249f, 137f)
+                    cubicTo(244f, 119f, 239f, 119f, 229f, 119f); cubicTo(218f, 119f, 211f, 127f, 208f, 137f)
+                    lineTo(101f, 137f); cubicTo(96f, 119f, 90f, 119f, 80f, 119f)
+                    cubicTo(69f, 119f, 62f, 127f, 59f, 137f); lineTo(39f, 137f); close()
+                }
+                drawPath(car, Color(0xFFB6C5D3).copy(alpha = .22f * t), style = Stroke(11f, cap = StrokeCap.Round))
+                drawPath(car, Brush.linearGradient(listOf(Color(0xFF6D7B89), Color.White, Color(0xFFFFD18A), Color(0xFF8797A7))), style = Stroke(3.2f * t, cap = StrokeCap.Round))
+                val window = Path().apply {
+                    moveTo(112f, 91f); lineTo(129f, 72f); cubicTo(134f, 69f, 137f, 69f, 141f, 69f)
+                    lineTo(176f, 69f); cubicTo(184f, 69f, 188f, 73f, 190f, 78f); lineTo(200f, 92f); close()
+                }
+                drawPath(window, Color(0xFFB6D7E8).copy(alpha = .22f * t), style = Stroke(2f, cap = StrokeCap.Round))
+                drawCircle(Color(0xFF080B10), 12f, Offset(80f, 137f))
+                drawCircle(Color(0xFF080B10), 12f, Offset(229f, 137f))
+                drawCircle(Color(0xFFDCE5ED).copy(alpha = t), 8f, Offset(80f, 137f), style = Stroke(2f))
+                drawCircle(Color(0xFFDCE5ED).copy(alpha = t), 8f, Offset(229f, 137f), style = Stroke(2f))
+                // Circuit traces extending from the rear of the car.
+                for (i in 0..2) {
+                    val y = 77f + i * 13f
+                    val circuit = Path().apply {
+                        moveTo(207f, y); lineTo(242f, y); lineTo(254f, y - 7f); lineTo(286f, y - 7f)
+                    }
+                    drawPath(circuit, Color(0xFFFFCB7A).copy(alpha = .78f * t), style = Stroke(1.5f, cap = StrokeCap.Round))
+                    drawCircle(Color.White.copy(alpha = t), 2.3f, Offset(288f, y - 7f))
+                }
+                // Traveling spark across the center line.
+                val sparkX = -25f + 370f * t
+                drawLine(Color.White.copy(alpha = .85f * pulse), Offset(sparkX, 154f), Offset(sparkX + 34f, 154f), 1.5f)
             }
         }
-        Text(
-            "رفيقك على الطريق",
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
-            color = Soft.copy(alpha = .8f), fontSize = 12.sp
-        )
+        Column(
+            Modifier.align(Alignment.Center).padding(top = 214.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text(
+                "دربك",
+                color = Color(0xFFF4F6F8),
+                fontSize = 39.sp,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.graphicsLayer { alpha = titleAlpha; scaleX = .88f + .12f * titleAlpha; scaleY = .88f + .12f * titleAlpha }
+            )
+            Text(
+                "مساعد السائق العراقي",
+                color = Color(0xFFFFC978),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer { alpha = titleAlpha }
+            )
+            Text(
+                "رفيقك على الطريق",
+                color = Color(0xFF8997A6),
+                fontSize = 11.sp,
+                modifier = Modifier.graphicsLayer { alpha = titleAlpha }
+            )
+        }
     }
 }
 
