@@ -17,6 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -288,7 +290,7 @@ private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage
 private fun WarningLibrary(onSelect: (Warning) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("الكل") }
-    val categories = listOf("الكل", "المحرك", "الفرامل", "الكهرباء", "الإطارات", "السلامة")
+    val categories = listOf("الكل", "المحرك", "الفرامل", "الكهرباء", "الإطارات", "السلامة", "ناقل الحركة")
     val filtered = warnings.filter {
         (category == "الكل" || it.category == category) &&
             (it.name.contains(query, true) || it.meaning.contains(query, true) || it.category.contains(query, true))
@@ -436,6 +438,13 @@ private fun DiagnosisScreen() {
                 }
                 selectedUri?.let { uri ->
                     Text("تم اختيار صورة بنجاح: " + (uri.lastPathSegment ?: "صورة"), color = Mint, fontSize = 11.sp)
+                    val preview = remember(uri) {
+                        try { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+                        catch (_: Exception) { null }
+                    }
+                    preview?.let { bitmap ->
+                        Image(bitmap.asImageBitmap(), contentDescription = "صورة علامة التحذير", modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                    }
                 }
                 OutlinedTextField(value = photoNote, onValueChange = { photoNote = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ملاحظات عن العلامة (اختياري)") })
                 Text("حالياً لا يوجد محرك ذكاء اصطناعي متصل لتحليل الصورة تلقائياً؛ لا نعرض نتيجة وهمية. استخدم الموسوعة للتأكد من الرمز.", color = Amber, fontSize = 11.sp)
@@ -474,7 +483,7 @@ private fun DiagnosisScreen() {
                     OutlinedButton(onClick = {
                         try {
                             val player = MediaPlayer()
-                            player.setDataSource(audioPath)
+                            audioPath?.let { player.setDataSource(it) }
                             player.setOnCompletionListener { it.release() }
                             player.prepare()
                             player.start()
