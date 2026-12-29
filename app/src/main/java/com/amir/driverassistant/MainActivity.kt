@@ -53,20 +53,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.drawscope.draw
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -389,7 +379,7 @@ private fun SplashScreen() {
                     lineTo(178f, 62f); quadraticTo(189f, 62f, 196f, 72f)
                     lineTo(212f, 92f); lineTo(244f, 96f); quadraticTo(257f, 98f, 264f, 111f)
                     lineTo(272f, 126f); lineTo(272f, 137f); lineTo(249f, 137f)
-                    quadraticTo(244f, 119f, 229f, 119f; quadraticTo(213f, 119f, 208f, 137f)
+                    quadraticTo(244f, 119f, 229f, 119f); quadraticTo(213f, 119f, 208f, 137f)
                     lineTo(101f, 137f); quadraticTo(96f, 119f, 80f, 119f)
                     quadraticTo(64f, 119f, 59f, 137f); lineTo(39f, 137f); close()
                 }
