@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [ "main" ]
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/darbak-full-redesign" ]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - name: Checkout
+      - name: Checkout this exact branch or pull request
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
