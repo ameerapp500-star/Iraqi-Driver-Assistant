@@ -13,6 +13,7 @@ import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -113,7 +115,18 @@ private fun DarbakApp() {
     var splash by rememberSaveable { mutableStateOf(true) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedWarning by remember { mutableStateOf<Warning?>(null) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(2100); splash = false }
+    BackHandler(enabled = !splash && (drawerState.isOpen || selectedWarning != null || tab != 0)) {
+        scope.launch {
+            when {
+                drawerState.isOpen -> drawerState.close()
+                selectedWarning != null -> selectedWarning = null
+                else -> tab = 0
+            }
+        }
+    }
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -121,61 +134,138 @@ private fun DarbakApp() {
             onBackground = Color.White, onSurface = Color.White
         )
     ) {
-        AnimatedVisibility(visible = splash, enter = fadeIn(), exit = fadeOut()) {
-            SplashScreen()
-        }
+        AnimatedVisibility(visible = splash, enter = fadeIn(), exit = fadeOut()) { SplashScreen() }
         if (!splash) {
-            Scaffold(
-                containerColor = Ink,
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                BrandMark(38)
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = true,
+                drawerContent = {
+                    ModalDrawerSheet(
+                        drawerContainerColor = Deep,
+                        drawerContentColor = Color.White,
+                        modifier = Modifier.width(310.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                BrandMark(54)
                                 Column {
-                                    Text("دربك", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                                    Text("مساعدك على الطريق", color = Soft, fontSize = 10.sp)
+                                    Text("دربك", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                                    Text("مساعدك الذكي على الطريق", color = Mint, fontSize = 11.sp)
                                 }
                             }
-                        },
-                        actions = {
-                            IconButton(onClick = { tab = 4 }) { Icon(Icons.Default.Person, "حسابي", tint = Cyan) }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)
-                    )
-                },
-                bottomBar = {
-                    NavigationBar(containerColor = Color(0xFF0B1725), tonalElevation = 0.dp) {
-                        val labels = listOf("الرئيسية", "العلامات", "التشخيص", "كراجك", "المزيد")
-                        val icons = listOf(Icons.Default.Home, Icons.Default.Warning, Icons.Default.Mic, Icons.Default.DirectionsCar, Icons.Default.GridView)
-                        labels.forEachIndexed { index, label ->
-                            NavigationBarItem(
-                                selected = tab == index,
-                                onClick = { tab = index; selectedWarning = null },
-                                icon = { Icon(icons[index], contentDescription = label) },
-                                label = { Text(label, fontSize = 10.sp) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Ink, selectedTextColor = Cyan,
-                                    indicatorColor = Cyan, unselectedIconColor = Soft, unselectedTextColor = Soft
-                                )
-                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text("القائمة الرئيسية", color = Soft, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
+                        NavigationDrawerItem(
+                            label = { Text("اكتشف دربك", fontWeight = FontWeight.Bold) },
+                            selected = tab == 5,
+                            onClick = { tab = 5; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.Explore, null) },
+                            colors = NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor = Color(0xFF16445A),
+                                selectedIconColor = Mint, selectedTextColor = Color.White,
+                                unselectedIconColor = Cyan, unselectedTextColor = Soft
+                            ),
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("الرئيسية") }, selected = tab == 0,
+                            onClick = { tab = 0; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.Home, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("دلّيني – خدمات قريبة") }, selected = tab == 6,
+                            onClick = { tab = 6; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.Place, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("موسوعة علامات الطبلون") }, selected = tab == 1,
+                            onClick = { tab = 1; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.Warning, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("التشخيص بالصور والصوت") }, selected = tab == 2,
+                            onClick = { tab = 2; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.Mic, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("كراج سيارتي") }, selected = tab == 3,
+                            onClick = { tab = 3; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.DirectionsCar, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        NavigationDrawerItem(
+                            label = { Text("المزيد والاختبارات") }, selected = tab == 4,
+                            onClick = { tab = 4; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.GridView, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        HorizontalDivider(color = Panel2, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+                        NavigationDrawerItem(
+                            label = { Text("رجوع للرئيسية") }, selected = false,
+                            onClick = { tab = 0; selectedWarning = null; scope.launch { drawerState.close() } },
+                            icon = { Icon(Icons.Default.ArrowBack, null) },
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text("دربك • مساعد السائق العراقي", color = Soft, fontSize = 10.sp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(18.dp))
                     }
                 }
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    when {
-                        selectedWarning != null -> WarningDetails(selectedWarning!!) { selectedWarning = null }
-                        tab == 0 -> HomeScreen(
-                            onWarnings = { tab = 1 },
-                            onDiagnosis = { tab = 2 },
-                            onGarage = { tab = 3 },
-                            onMore = { tab = 4 }
+            ) {
+                Scaffold(
+                    containerColor = Ink,
+                    topBar = {
+                        TopAppBar(
+                            navigationIcon = {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(Icons.Default.Menu, contentDescription = "فتح القائمة", tint = Cyan)
+                                }
+                            },
+                            title = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    BrandMark(36)
+                                    Column {
+                                        Text("دربك", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                                        Text("مساعدك على الطريق", color = Soft, fontSize = 10.sp)
+                                    }
+                                }
+                            },
+                            actions = {
+                                if (tab != 0 || selectedWarning != null) {
+                                    IconButton(onClick = { selectedWarning = null; tab = 0 }) {
+                                        Icon(Icons.Default.ArrowBack, "رجوع", tint = Mint)
+                                    }
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)
                         )
-                        tab == 1 -> WarningLibrary { selectedWarning = it }
-                        tab == 2 -> DiagnosisScreen()
-                        tab == 3 -> GarageScreen()
-                        else -> MoreScreen(onOpenWarnings = { tab = 1 }, onOpenQuiz = { tab = 4 })
+                    }
+                ) { padding ->
+                    Box(Modifier.fillMaxSize().padding(padding)) {
+                        when {
+                            selectedWarning != null -> WarningDetails(selectedWarning!!) { selectedWarning = null }
+                            tab == 0 -> HomeScreen(
+                                onWarnings = { tab = 1 },
+                                onDiagnosis = { tab = 2 },
+                                onGarage = { tab = 3 },
+                                onMore = { tab = 4 }
+                            )
+                            tab == 1 -> WarningLibrary { selectedWarning = it }
+                            tab == 2 -> DiagnosisScreen()
+                            tab == 3 -> GarageScreen()
+                            tab == 4 -> MoreScreen(onOpenWarnings = { tab = 1 }, onOpenQuiz = { tab = 4 })
+                            tab == 5 -> DiscoverDarbakScreen(
+                                onHome = { tab = 0 }, onWarnings = { tab = 1 },
+                                onDiagnosis = { tab = 2 }, onGarage = { tab = 3 },
+                                onGuide = { tab = 6 }
+                            )
+                            else -> GuideMeScreen()
+                        }
                     }
                 }
             }
@@ -274,6 +364,8 @@ private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage
         item { FeatureCard("تشخيص بالصور والصوت", "صوّر العلامة أو سجّل صوت السيارة", Icons.Default.Mic, Mint, onDiagnosis) }
         item { FeatureCard("موسوعة علامات الطبلون", "صور ورموز ومعنى كل تحذير وطريقة التصرف", Icons.Default.Warning, Amber, onWarnings) }
         item { FeatureCard("كراج سيارتي", "بيانات السيارة والصيانة والتذكيرات", Icons.Default.DirectionsCar, Cyan, onGarage) }
+        item { FeatureCard("دلّيني", "شرطة، مستشفى، بنچرجي، وقود وورش قريبة", Icons.Default.Place, Mint) { onMore() } }
+        item { FeatureCard("اكتشف دربك", "تعرف على كل إمكانيات التطبيق", Icons.Default.Explore, Cyan) { onMore() } }
         item { FeatureCard("مساعد الطريق", "الطوارئ، فحص قبل السفر، وإرشادات السلامة", Icons.Default.Route, Mint, onMore) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10283A)), shape = RoundedCornerShape(20.dp)) {
@@ -530,6 +622,85 @@ private fun GarageScreen() {
             prefs.edit().putString("car_name", car).putString("car_year", year).putString("current_km", currentKm).putString("last_oil", lastOil).putString("oil_interval", interval).apply()
         }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(8.dp)); Text("حفظ بيانات السيارة") }
         Text("البيانات محفوظة محلياً على هذا الهاتف، ولا يتم رفعها إلى خادم.", color = Soft, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun DiscoverDarbakScreen(
+    onHome: () -> Unit, onWarnings: () -> Unit, onDiagnosis: () -> Unit,
+    onGarage: () -> Unit, onGuide: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF15516A), Color(0xFF102438), Panel))).padding(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("اكتشف دربك", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                    Text("رفيقك من أول تشغيل السيارة… إلى كل موقف بالطريق.", color = Soft, fontSize = 14.sp, lineHeight = 21.sp)
+                    Text("كل أدوات السائق العراقي بمكان واحد، بتصميم بسيط وخطوات واضحة.", color = Mint, fontSize = 12.sp)
+                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Route, null); Spacer(Modifier.width(8.dp)); Text("ابدأ رحلتك") }
+                }
+            }
+        }
+        PageTitle("شنو يوفرلك دربك؟", "اختار أي خدمة حتى تتعرف عليها وتستخدمها")
+        FeatureCard("دلّيني", "اعثر على الشرطة والإطفاء والمستشفيات والوقود والورش القريبة", Icons.Default.Place, Mint, onGuide)
+        FeatureCard("موسوعة علامات الطبلون", "افهم رموز التحذير ومعناها وخطورتها والتصرف الصحيح", Icons.Default.Warning, Amber, onWarnings)
+        FeatureCard("مركز التشخيص", "اختيار صورة للعلامة وتسجيل صوت السيارة للاحتفاظ به ومراجعته", Icons.Default.Mic, Cyan, onDiagnosis)
+        FeatureCard("كراج سيارتي", "احفظ موديل سيارتك والعداد وتابع مواعيد الصيانة", Icons.Default.DirectionsCar, Mint, onGarage)
+        FeatureCard("مساعد الطريق والسلامة", "أرقام الطوارئ وقائمة فحص قبل السفر واختبارات مرورية", Icons.Default.HealthAndSafety, Amber, onGuide)
+        Card(colors = CardDefaults.cardColors(containerColor = Deep), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("تنبيه للشفافية", color = Amber, fontWeight = FontWeight.Bold)
+                Text("بعض خدمات الذكاء الاصطناعي المتقدمة لتحليل الصور والأصوات تحتاج ربط خدمة متخصصة قبل إعلان نتائج تشخيص تلقائية. دربك يوضح المتاح ولا يخمّن الأعطال.", color = Soft, fontSize = 11.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
+
+private data class RoadService(val title: String, val query: String, val subtitle: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val color: Color)
+
+@Composable
+private fun GuideMeScreen() {
+    val context = LocalContext.current
+    val services = listOf(
+        RoadService("مركز شرطة قريب", "police station near me", "للوصول إلى مراكز الشرطة القريبة", Icons.Default.LocalPolice, Cyan),
+        RoadService("إطفاء ودفاع مدني", "civil defense fire station near me", "للطوارئ والحوادث والحرائق", Icons.Default.FireTruck, Danger),
+        RoadService("مستشفى وطوارئ", "hospital emergency near me", "اعثر على أقرب مستشفى أو طوارئ", Icons.Default.LocalHospital, Danger),
+        RoadService("محطة وقود", "petrol station near me", "محطات الوقود القريبة؛ الأسعار قد لا تكون منشورة", Icons.Default.LocalGasStation, Amber),
+        RoadService("بنچرجي وتصليح إطارات", "tire repair puncture shop near me", "للبنچر وتبديل الإطارات", Icons.Default.Build, Mint),
+        RoadService("قطع غيار وكماليات", "auto parts and car accessories near me", "محلات قطع الغيار وكماليات السيارات", Icons.Default.CarRepair, Cyan),
+        RoadService("ميكانيكي وكهربائي سيارات", "car mechanic auto electrician near me", "ورش الصيانة والكهرباء", Icons.Default.Handyman, Mint),
+        RoadService("صيدلية قريبة", "pharmacy near me", "للوصول إلى الصيدليات القريبة", Icons.Default.LocalPharmacy, Amber)
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("دلّيني", "اختار الخدمة حتى نفتح نتائج الأماكن القريبة منك على الخريطة")
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF12354A)), shape = RoundedCornerShape(20.dp)) {
+            Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Default.MyLocation, null, tint = Mint, modifier = Modifier.size(30.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("حسب موقعك الحالي", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("تأكد من تشغيل الموقع GPS والإنترنت حتى تعرض الخرائط الأماكن الأقرب.", color = Soft, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
+        services.forEach { service ->
+            FeatureCard(service.title, service.subtitle, service.icon, service.color) {
+                val uri = Uri.parse("geo:0,0?q=" + Uri.encode(service.query))
+                val mapIntent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.google.android.apps.maps") }
+                try {
+                    context.startActivity(mapIntent)
+                } catch (_: Exception) {
+                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(service.query)))) }
+                    catch (_: Exception) { android.widget.Toast.makeText(context, "تعذر فتح الخرائط. تأكد من توفر تطبيق خرائط.", android.widget.Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ملاحظة مهمة عن الأسعار والطوارئ", color = Amber, fontWeight = FontWeight.Bold)
+                Text("أسعار الوقود أو توفر القطع قد لا تظهر في الخرائط، لذلك لا نعرض أسعاراً غير مؤكدة. في الحالات الخطرة اتصل بالطوارئ المحلية مباشرة ولا تعتمد على التطبيق وحده.", color = Soft, fontSize = 11.sp, lineHeight = 17.sp)
+            }
+        }
     }
 }
 
