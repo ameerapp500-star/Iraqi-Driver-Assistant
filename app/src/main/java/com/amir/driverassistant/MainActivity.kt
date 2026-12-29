@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -277,32 +278,49 @@ private fun DarbakApp() {
 
 @Composable
 private fun BrandMark(size: Int) {
-    Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp))
-            .background(Brush.linearGradient(listOf(Cyan, Color(0xFF1B8DB7), Color(0xFF164A70)))),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(Icons.Default.Route, contentDescription = null, tint = Ink, modifier = Modifier.size((size * .62f).dp))
-    }
+    Image(
+        painter = painterResource(id = R.drawable.darbak_mark),
+        contentDescription = "شعار دربك",
+        modifier = Modifier.size(size.dp),
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Composable
 private fun SplashScreen() {
     Box(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF050B13), Color(0xFF10283D), Color(0xFF06111E)))
+            Brush.verticalGradient(listOf(Color(0xFF020812), Color(0xFF092238), Color(0xFF020812)))
         ),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            BrandMark(116)
-            Text("دربك", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Black)
-            Text("طريقك أأمن… وكل مشوار محسوب", color = Cyan, fontSize = 14.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                repeat(3) { Box(Modifier.size(7.dp).clip(CircleShape).background(if (it == 1) Mint else Cyan.copy(alpha = .4f))) }
+        Box(
+            Modifier.size(310.dp).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0xFF164D66).copy(alpha = .72f), Color.Transparent)))
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(15.dp)
+        ) {
+            Box(
+                Modifier.size(176.dp).clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(Color(0xFF123A50), Color(0xFF071522))))
+                    .border(1.dp, Cyan.copy(alpha = .5f), CircleShape)
+                    .padding(17.dp),
+                contentAlignment = Alignment.Center
+            ) { BrandMark(142) }
+            Text("دربك", color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.Black)
+            Text("مساعد السائق العراقي", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text("طريقك أأمن… وكل مشوار محسوب", color = Soft, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(3) { Box(Modifier.size(6.dp).clip(CircleShape).background(if (it == 1) Mint else Cyan.copy(alpha = .35f))) }
             }
         }
-        Text("مساعد السائق العراقي", Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp), color = Soft, fontSize = 12.sp)
+        Text(
+            "رفيقك على الطريق",
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
+            color = Soft.copy(alpha = .8f), fontSize = 12.sp
+        )
     }
 }
 
@@ -367,7 +385,7 @@ private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage
         item { FeatureCard("موسوعة علامات الطبلون", "صور ورموز ومعنى كل تحذير وطريقة التصرف", Icons.Default.Warning, Amber, onWarnings) }
         item { FeatureCard("كراج سيارتي", "بيانات السيارة والصيانة والتذكيرات", Icons.Default.DirectionsCar, Cyan, onGarage) }
         item { FeatureCard("دلّيني", "شرطة، مستشفى، بنچرجي، وقود وورش قريبة", Icons.Default.Place, Mint, onGuide) }
-        item { FeatureCard("اكتشف دربك", "تعرف على كل إمكانيات التطبيق", Icons.Default.Explore, Cyan, onDiscover) }
+        item { FeatureCard("عن دربك", "تعرف على فكرة التطبيق وحدود خدماته", Icons.Default.Explore, Cyan, onDiscover) }
         item { FeatureCard("مساعد الطريق", "الطوارئ، فحص قبل السفر، وإرشادات السلامة", Icons.Default.Route, Mint, onMore) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10283A)), shape = RoundedCornerShape(20.dp)) {
@@ -633,28 +651,68 @@ private fun DiscoverDarbakScreen(
     onHome: () -> Unit, onWarnings: () -> Unit, onDiagnosis: () -> Unit,
     onGarage: () -> Unit, onGuide: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF15516A), Color(0xFF102438), Panel))).padding(20.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("اكتشف دربك", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                    Text("رفيقك من أول تشغيل السيارة… إلى كل موقف بالطريق.", color = Soft, fontSize = 14.sp, lineHeight = 21.sp)
-                    Text("كل أدوات السائق العراقي بمكان واحد، بتصميم بسيط وخطوات واضحة.", color = Mint, fontSize = 12.sp)
-                    Button(onClick = onHome, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Route, null); Spacer(Modifier.width(8.dp)); Text("ابدأ رحلتك") }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(Brush.linearGradient(listOf(Color(0xFF0B4058), Color(0xFF102438), Color(0xFF13263A))))
+                    .padding(22.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    BrandMark(94)
+                    Text("عن تطبيق دربك", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        "مساعد رقمي للسائق العراقي يجمع معلومات السيارة وأدوات السلامة وخدمات الطريق في مكان واحد.",
+                        color = Soft, fontSize = 13.sp, lineHeight = 21.sp, textAlign = TextAlign.Center
+                    )
                 }
             }
         }
-        PageTitle("شنو يوفرلك دربك؟", "اختار أي خدمة حتى تتعرف عليها وتستخدمها")
-        FeatureCard("دلّيني", "اعثر على الشرطة والإطفاء والمستشفيات والوقود والورش القريبة", Icons.Default.Place, Mint, onGuide)
-        FeatureCard("موسوعة علامات الطبلون", "افهم رموز التحذير ومعناها وخطورتها والتصرف الصحيح", Icons.Default.Warning, Amber, onWarnings)
-        FeatureCard("مركز التشخيص", "اختيار صورة للعلامة وتسجيل صوت السيارة للاحتفاظ به ومراجعته", Icons.Default.Mic, Cyan, onDiagnosis)
-        FeatureCard("كراج سيارتي", "احفظ موديل سيارتك والعداد وتابع مواعيد الصيانة", Icons.Default.DirectionsCar, Mint, onGarage)
-        FeatureCard("مساعد الطريق والسلامة", "أرقام الطوارئ وقائمة فحص قبل السفر واختبارات مرورية", Icons.Default.HealthAndSafety, Amber, onGuide)
-        Card(colors = CardDefaults.cardColors(containerColor = Deep), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("تنبيه للشفافية", color = Amber, fontWeight = FontWeight.Bold)
-                Text("بعض خدمات الذكاء الاصطناعي المتقدمة لتحليل الصور والأصوات تحتاج ربط خدمة متخصصة قبل إعلان نتائج تشخيص تلقائية. دربك يوضح المتاح ولا يخمّن الأعطال.", color = Soft, fontSize = 11.sp, lineHeight = 17.sp)
+        PageTitle("فكرة دربك", "خلّينا مشوارك أوضح وأكثر أماناً")
+        Card(colors = CardDefaults.cardColors(containerColor = Deep), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Route, null, tint = Mint, modifier = Modifier.size(25.dp))
+                    Spacer(Modifier.width(9.dp))
+                    Text("من الاستعداد إلى الوصول", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+                Text("يساعدك دربك على فهم إشارات لوحة القيادة، الاحتفاظ ببيانات سيارتك، الوصول إلى الخدمات القريبة، والاستعداد قبل السفر.", color = Soft, fontSize = 12.sp, lineHeight = 19.sp)
             }
+        }
+        PageTitle("شلون تستخدمه؟", "ثلاث خطوات بسيطة")
+        listOf(
+            Triple("١", "اختار الخدمة", "من القائمة الجانبية افتح القسم الذي تحتاجه."),
+            Triple("٢", "راجع المعلومات", "اقرأ الإرشادات والتنبيهات قبل اتخاذ القرار."),
+            Triple("٣", "تحرك بأمان", "استخدم الخرائط للخدمات القريبة ولا تهمل فحص المختص.")
+        ).forEach { step ->
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(17.dp)) {
+                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF16445A)), contentAlignment = Alignment.Center) {
+                        Text(step.first, color = Mint, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(step.second, color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(step.third, color = Soft, fontSize = 11.sp, lineHeight = 17.sp)
+                    }
+                }
+            }
+        }
+        PageTitle("أقسام التطبيق", "انتقل مباشرة إلى القسم الذي تحتاجه")
+        FeatureCard("دلّيني", "البحث عن الوقود والطوارئ والورش والمتاجر", Icons.Default.Place, Mint, onGuide)
+        FeatureCard("علامات الطبلون", "معاني التحذيرات والتصرف المناسب", Icons.Default.Warning, Amber, onWarnings)
+        FeatureCard("التشخيص", "احتفظ بصورة أو تسجيل صوت للمراجعة", Icons.Default.Mic, Cyan, onDiagnosis)
+        FeatureCard("كراج سيارتي", "بيانات السيارة وتذكير الصيانة", Icons.Default.DirectionsCar, Mint, onGarage)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2C2516)), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("معلومة مهمة", color = Amber, fontWeight = FontWeight.Bold)
+                Text("دربك لا يشخّص الأعطال آلياً من الصور أو الأصوات حالياً، ونتائج الخرائط تعتمد على بيانات Google Maps المتاحة. عند وجود خطر مباشر، توقف بأمان واطلب المساعدة المختصة.", color = Soft, fontSize = 11.sp, lineHeight = 18.sp)
+            }
+        }
+        OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Home, null); Spacer(Modifier.width(8.dp)); Text("العودة إلى الرئيسية")
         }
     }
 }
@@ -668,9 +726,9 @@ private fun GuideMeScreen() {
         RoadService("مركز شرطة قريب", "police station near me", "للوصول إلى مراكز الشرطة القريبة", Icons.Default.LocalPolice, Cyan),
         RoadService("إطفاء ودفاع مدني", "civil defense fire station near me", "للطوارئ والحوادث والحرائق", Icons.Default.FireTruck, Danger),
         RoadService("مستشفى وطوارئ", "hospital emergency near me", "اعثر على أقرب مستشفى أو طوارئ", Icons.Default.LocalHospital, Danger),
-        RoadService("محطة وقود", "petrol station near me", "محطات الوقود القريبة؛ الأسعار قد لا تكون منشورة", Icons.Default.LocalGasStation, Amber),
-        RoadService("بنچرجي وتصليح إطارات", "tire repair puncture shop near me", "للبنچر وتبديل الإطارات", Icons.Default.Build, Mint),
-        RoadService("قطع غيار وكماليات", "auto parts and car accessories near me", "محلات قطع الغيار وكماليات السيارات", Icons.Default.CarRepair, Cyan),
+        RoadService("محطة وقود", "محطات تعبئة وقود سيارات بنزين petrol gas station fuel station", "محطات البنزين والوقود فقط", Icons.Default.LocalGasStation, Amber),
+        RoadService("بنچرجي وتصليح إطارات", "محلات بنچرجي تصليح إطارات سيارات tire repair tyre shop", "للبنچر وتبديل الإطارات فقط", Icons.Default.Build, Mint),
+        RoadService("قطع غيار وكماليات", "محل كماليات سيارات اكسسوارات سيارات car accessories store auto accessories shop", "محلات كماليات وإكسسوارات السيارات فقط", Icons.Default.CarRepair, Cyan),
         RoadService("ميكانيكي وكهربائي سيارات", "car mechanic auto electrician near me", "ورش الصيانة والكهرباء", Icons.Default.Handyman, Mint),
         RoadService("صيدلية قريبة", "pharmacy near me", "للوصول إلى الصيدليات القريبة", Icons.Default.LocalPharmacy, Amber)
     )
@@ -687,12 +745,13 @@ private fun GuideMeScreen() {
         }
         services.forEach { service ->
             FeatureCard(service.title, service.subtitle, service.icon, service.color) {
-                val uri = Uri.parse("geo:0,0?q=" + Uri.encode(service.query))
-                val mapIntent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.google.android.apps.maps") }
+                val encoded = Uri.encode(service.query)
+                val mapUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$encoded")
+                val mapIntent = Intent(Intent.ACTION_VIEW, mapUri).setPackage("com.google.android.apps.maps")
                 try {
                     context.startActivity(mapIntent)
                 } catch (_: Exception) {
-                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(service.query)))) }
+                    try { context.startActivity(Intent(Intent.ACTION_VIEW, mapUri)) }
                     catch (_: Exception) { android.widget.Toast.makeText(context, "تعذر فتح الخرائط. تأكد من توفر تطبيق خرائط.", android.widget.Toast.LENGTH_LONG).show() }
                 }
             }
