@@ -1,14 +1,18 @@
-name: Build Android APK
+name: Android CI
 
 on:
-  push:
-    branches: [ "main", "feature/**" ]
   pull_request:
+    branches: [ "main" ]
+  push:
     branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -45,3 +49,4 @@ jobs:
           name: Darbak-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
