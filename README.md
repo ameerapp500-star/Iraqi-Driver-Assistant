@@ -47,3 +47,6 @@ GitHub Actions builds a debug APK and publishes it as a workflow artifact.
 
 ## Contributing
 Open an issue with reproducible steps, device/Android version and screenshots that do not expose personal information.
+
+
+<!-- Android release pipeline refreshed: Darbak redesign -->
