@@ -193,7 +193,7 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
                                     val share = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
                                         putExtra(Intent.EXTRA_SUBJECT, "بطاقة سيارتي - دربك")
-                                        putExtra(Intent.EXTRA_TEXT, "🚘 بطاقة سيارتي من تطبيق دربك\\nالسيارة: $vehicleSummary\\nرقم اللوحة: ${carPlate.ifBlank { "غير مضاف" }}\\n#دربك #مساعد_السائق")
+                                        putExtra(Intent.EXTRA_TEXT, "🚘 بطاقة سيارتي من تطبيق دربك\nالسيارة: $vehicleSummary\nرقم اللوحة: ${carPlate.ifBlank { "غير مضاف" }}\n#دربك #مساعد_السائق")
                                     }
                                     context.startActivity(Intent.createChooser(share, "مشاركة بطاقة السيارة"))
                                 },
@@ -422,7 +422,7 @@ private fun EmergencyScreen() {
                 val share = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(Intent.EXTRA_SUBJECT, "تنبيه طريق")
-                    putExtra(Intent.EXTRA_TEXT, "⚠️ تنبيه طريق من دربك\\n$roadIssue\\nيرجى التأكد من الحالة قبل إعادة النشر. #دربك")
+                    putExtra(Intent.EXTRA_TEXT, "⚠️ تنبيه طريق من دربك\n$roadIssue\nيرجى التأكد من الحالة قبل إعادة النشر. #دربك")
                 }
                 context.startActivity(Intent.createChooser(share, "مشاركة تنبيه الطريق"))
             },
