@@ -160,6 +160,7 @@ private fun SectionTitle(title: String, subtitle: String? = null) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit, onOpenEmergency: () -> Unit) {
     val context = LocalContext.current
