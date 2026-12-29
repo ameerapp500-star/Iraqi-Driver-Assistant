@@ -368,7 +368,7 @@ private fun TripScreen() {
         "تجهيز ماء للشرب وحقيبة إسعافات أولية",
         "التأكد من الوقود قبل الانطلاق"
     )
-    val checked = rememberSaveable { mutableStateListOf<Boolean>().apply { repeat(tasks.size) { add(false) } } }
+    val checked = remember { mutableStateListOf<Boolean>().apply { repeat(tasks.size) { add(false) } } }
     val done = checked.count { it }
     PageColumn {
         SectionTitle("قائمة فحص قبل السفر 🧳", "علّم على كل خطوة بعد التأكد منها")
@@ -376,7 +376,7 @@ private fun TripScreen() {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text("جاهزية الرحلة", color = Color.White, fontWeight = FontWeight.Bold)
                 Text("$done من ${tasks.size} مكتمل", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                LinearProgressIndicator(progress = { done.toFloat() / tasks.size }, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = SurfaceDark)
+                LinearProgressIndicator(progress = done.toFloat() / tasks.size, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = SurfaceDark)
             }
         }
         tasks.forEachIndexed { index, task ->
