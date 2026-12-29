@@ -359,20 +359,20 @@ private fun SplashScreen() {
                 drawCircle(Color(0xFFFFC66E).copy(alpha = .75f * t), 35f, gearCenter, style = Stroke(1.5f))
                 // Car outline with a premium brushed-metal highlight.
                 val car = Path().apply {
-                    moveTo(39f, 126f); lineTo(49f, 105f); quadraticTo(53f, 96f, 66f, 94f)
-                    lineTo(102f, 90f); lineTo(123f, 69f); quadraticTo(129f, 62f, 141f, 62f)
-                    lineTo(178f, 62f); quadraticTo(189f, 62f, 196f, 72f)
-                    lineTo(212f, 92f); lineTo(244f, 96f); quadraticTo(257f, 98f, 264f, 111f)
+                    moveTo(39f, 126f); lineTo(49f, 105f); cubicTo(51f, 99f, 58f, 94f, 66f, 94f)
+                    lineTo(102f, 90f); lineTo(123f, 69f); cubicTo(127f, 65f, 133f, 62f, 141f, 62f)
+                    lineTo(178f, 62f); cubicTo(184f, 62f, 191f, 66f, 196f, 72f)
+                    lineTo(212f, 92f); lineTo(244f, 96f); cubicTo(252f, 98f, 260f, 103f, 264f, 111f)
                     lineTo(272f, 126f); lineTo(272f, 137f); lineTo(249f, 137f)
-                    quadraticTo(244f, 119f, 229f, 119f); quadraticTo(213f, 119f, 208f, 137f)
-                    lineTo(101f, 137f); quadraticTo(96f, 119f, 80f, 119f)
-                    quadraticTo(64f, 119f, 59f, 137f); lineTo(39f, 137f); close()
+                    cubicTo(244f, 119f, 239f, 119f, 229f, 119f); cubicTo(218f, 119f, 211f, 127f, 208f, 137f)
+                    lineTo(101f, 137f); cubicTo(96f, 119f, 90f, 119f, 80f, 119f)
+                    cubicTo(69f, 119f, 62f, 127f, 59f, 137f); lineTo(39f, 137f); close()
                 }
                 drawPath(car, Color(0xFFB6C5D3).copy(alpha = .22f * t), style = Stroke(11f, cap = StrokeCap.Round))
                 drawPath(car, Brush.linearGradient(listOf(Color(0xFF6D7B89), Color.White, Color(0xFFFFD18A), Color(0xFF8797A7))), style = Stroke(3.2f * t, cap = StrokeCap.Round))
                 val window = Path().apply {
-                    moveTo(112f, 91f); lineTo(129f, 72f); quadraticTo(132f, 69f, 141f, 69f)
-                    lineTo(176f, 69f); quadraticTo(184f, 69f, 190f, 78f); lineTo(200f, 92f); close()
+                    moveTo(112f, 91f); lineTo(129f, 72f); cubicTo(134f, 69f, 137f, 69f, 141f, 69f)
+                    lineTo(176f, 69f); cubicTo(184f, 69f, 188f, 73f, 190f, 78f); lineTo(200f, 92f); close()
                 }
                 drawPath(window, Color(0xFFB6D7E8).copy(alpha = .22f * t), style = Stroke(2f, cap = StrokeCap.Round))
                 drawCircle(Color(0xFF080B10), 12f, Offset(80f, 137f))
