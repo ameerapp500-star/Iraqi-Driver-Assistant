@@ -1,642 +1,580 @@
 package com.amir.driverassistant
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import java.util.Calendar
+import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextAlign
-import kotlinx.coroutines.delay
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalGasStation
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import android.graphics.BitmapFactory
+import java.io.File
+import java.util.Locale
 
-private val Gold = Color(0xFFFFC247)
-private val Background = Color(0xFF10151D)
-private val SurfaceDark = Color(0xFF1A2330)
-private val Muted = Color(0xFFB8C2D1)
+private val Ink = Color(0xFF07111E)
+private val Deep = Color(0xFF0C1B2B)
+private val Panel = Color(0xFF13263A)
+private val Panel2 = Color(0xFF1A3047)
+private val Cyan = Color(0xFF36D6E7)
+private val Mint = Color(0xFF59E0B7)
+private val Amber = Color(0xFFFFC45C)
+private val Soft = Color(0xFFB8C8D8)
+private val Danger = Color(0xFFFF626D)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { DriverAssistantApp() }
+        window.statusBarColor = android.graphics.Color.rgb(7, 17, 30)
+        window.navigationBarColor = android.graphics.Color.rgb(7, 17, 30)
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                DarbakApp()
+            }
+        }
     }
 }
 
-private data class WarningInfo(
-    val title: String,
-    val level: String,
+private data class Warning(
+    val name: String,
+    val symbol: String,
     val color: Color,
+    val level: String,
     val meaning: String,
-    val action: String
+    val causes: String,
+    val action: String,
+    val category: String
 )
 
-private val dailyChallenges = listOf(
-    "افحص ضغط الإطارات وهي باردة وفق الملصق الموجود على باب السيارة.",
-    "تأكد من عمل أضواء الفرامل والإشارات قبل القيادة.",
-    "افحص مستوى زيت المحرك بالطريقة المذكورة في دليل المالك.",
-    "تأكد من وجود إطار احتياطي سليم وأدوات تبديل مناسبة.",
-    "نظّف الزجاج والمرايا وتأكد من سلامة المسّاحات.",
-    "تأكد من ربط أحزمة الأمان لجميع الركاب.",
-    "افحص عدم وجود تسرب واضح تحت السيارة قبل الانطلاق.",
-    "راجع تاريخ آخر صيانة لفرامل السيارة."
-)
-
-private val warningSigns = listOf(
-    WarningInfo("ضغط زيت المحرك", "خطر شديد", Color(0xFFFF5252), "قد يكون ضغط الزيت منخفضاً بسبب نقص الزيت أو خلل بمضخة الزيت أو حساس الضغط.", "أوقف السيارة بمكان آمن وأطفئ المحرك فوراً. لا تواصل القيادة قبل فحص السبب."),
-    WarningInfo("ارتفاع حرارة المحرك", "خطر شديد", Color(0xFFFF5252), "قد ينتج عن نقص سائل التبريد أو تعطل المروحة أو الثرموستات أو وجود تهريب.", "توقف بأمان وأطفئ المحرك واتركه يبرد. لا تفتح غطاء الرديتر وهو حار."),
-    WarningInfo("تحذير الفرامل", "خطر شديد", Color(0xFFFF5252), "قد يشير إلى انخفاض سائل الفرامل أو بقاء فرامل اليد مرفوعة أو خلل بنظام الفرامل.", "إذا بقي التحذير بعد تحرير فرامل اليد، توقف ولا تقد السيارة قبل فحصها."),
-    WarningInfo("لمبة البطارية", "عالٍ", Color(0xFFFF7043), "خلل محتمل في نظام الشحن أو الدينمو أو السير أو التوصيلات.", "خفف الأحمال الكهربائية وتوجه إلى مكان آمن للصيانة. قد تتوقف السيارة بعد نفاد الشحن."),
-    WarningInfo("Check Engine", "متوسط إلى عالٍ", Color(0xFFFFB74D), "خلل مسجل في المحرك أو الانبعاثات أو أحد الحساسات.", "افحص السيارة بجهاز OBD2. إذا كانت اللمبة تومض أو المحرك يهتز، توقف بأمان."),
-    WarningInfo("ABS", "متوسط", Color(0xFFFFB74D), "قد يكون هناك خلل بنظام منع انغلاق المكابح.", "قد يتأثر نظام ABS؛ اترك مسافة أكبر وتجنب السرعة وافحص النظام."),
-    WarningInfo("مانع الانزلاق", "متوسط", Color(0xFFFFB74D), "قد يكون النظام يعمل بسبب انزلاق أو يوجد خلل بالحساسات.", "خفف السرعة وتأكد من حالة الطريق والإطارات، وافحصه إذا بقي التحذير."),
-    WarningInfo("ضغط الإطارات TPMS", "متوسط", Color(0xFFFFB74D), "ضغط أحد الإطارات منخفض أو يوجد خلل بحساس الضغط.", "افحص ضغط الإطارات وهي باردة وفق ملصق السيارة، وتأكد من عدم وجود ثقب."),
-    WarningInfo("وسادة هوائية Airbag", "عالٍ", Color(0xFFFF7043), "خلل محتمل في نظام الوسائد الهوائية أو شدادات الأحزمة.", "افحص النظام لدى فني مختص؛ قد لا تعمل الوسائد كما ينبغي عند الحادث."),
-    WarningInfo("حزام الأمان", "تنبيه", Color(0xFFFFD54F), "السائق أو أحد الركاب لا يستخدم الحزام أو يوجد شيء على المقعد.", "اربط أحزمة جميع الركاب قبل التحرك."),
-    WarningInfo("الوقود منخفض", "تنبيه", Color(0xFFFFD54F), "مستوى الوقود وصل إلى الاحتياطي.", "خطط للتزود بالوقود ولا تعتمد على المسافة التقديرية وحدها."),
-    WarningInfo("حرارة ناقل الحركة", "عالٍ", Color(0xFFFF7043), "قد ترتفع حرارة ناقل الحركة بسبب حمل زائد أو نقص/تدهور الزيت أو خلل.", "توقف بمكان آمن واتبع دليل السيارة. اطلب فحصاً إذا استمر التحذير."),
-    WarningInfo("فلتر جسيمات الديزل DPF", "متوسط", Color(0xFFFFB74D), "قد يحتاج الفلتر إلى دورة تنظيف أو يوجد خلل بالنظام.", "راجع دليل السيارة ولا تنفذ تجديداً قسرياً دون معرفة الإجراء الصحيح."),
-    WarningInfo("المفتاح غير موجود", "تنبيه", Color(0xFFFFD54F), "السيارة لا تتعرف على المفتاح الذكي أو بطاريته ضعيفة.", "قرّب المفتاح من زر التشغيل أو استخدم موضع الطوارئ المذكور في دليل السيارة.")
+private val warnings = listOf(
+    Warning("ضغط زيت المحرك", "🛢️", Danger, "خطر شديد", "انخفاض ضغط زيت المحرك، وليس مجرد تذكير بتبديل الزيت.", "نقص الزيت، تهريب، مضخة الزيت، أو خلل حساس الضغط.", "أوقف السيارة بمكان آمن وأطفئ المحرك فوراً. لا تعاود تشغيله قبل فحص الضغط ومستوى الزيت.", "المحرك"),
+    Warning("ارتفاع حرارة المحرك", "🌡️", Danger, "خطر شديد", "حرارة سائل التبريد أعلى من الحد الطبيعي.", "نقص سائل التبريد، مروحة، ثرموستات، رديتر أو مضخة الماء.", "توقف بأمان وأطفئ المحرك واتركه يبرد. لا تفتح غطاء الرديتر وهو حار.", "المحرك"),
+    Warning("تحذير الفرامل", "⭕", Danger, "خطر شديد", "قد يشير إلى فرامل اليد أو انخفاض سائل الفرامل أو خلل بالنظام.", "فرامل اليد مرفوعة، نقص سائل الفرامل، تهريب أو خلل هيدروليكي.", "إذا بقي التحذير بعد تحرير فرامل اليد، توقف ولا تقد السيارة حتى يفحصها فني.", "الفرامل"),
+    Warning("لمبة البطارية", "🔋", Danger, "عالٍ", "خلل محتمل في نظام شحن البطارية.", "الدينمو، السير، البطارية أو التوصيلات الكهربائية.", "خفف الأحمال الكهربائية وتوجه إلى مكان آمن للصيانة؛ قد تتوقف السيارة بعد نفاد الشحن.", "الكهرباء"),
+    Warning("فحص المحرك", "⚙️", Amber, "متوسط إلى عالٍ", "سجل كمبيوتر السيارة خللاً بالمحرك أو الانبعاثات.", "حساسات، إشعال، وقود أو نظام الانبعاثات.", "افحص السيارة بجهاز OBD2. إذا كانت اللمبة تومض أو المحرك يهتز، توقف بأمان.", "المحرك"),
+    Warning("نظام ABS", "ABS", Amber, "متوسط", "قد يكون نظام منع انغلاق المكابح لا يعمل بصورة صحيحة.", "حساس سرعة عجلة، أسلاك أو وحدة ABS.", "قد يتأثر ABS عند الفرملة القوية. خفف السرعة واترك مسافة أكبر وافحص النظام.", "الفرامل"),
+    Warning("مانع الانزلاق", "🚘", Amber, "متوسط", "قد يكون النظام يتدخل بسبب انزلاق أو يوجد خلل إذا بقي الضوء ثابتاً.", "طريق زلق، حساس عجلة أو خلل بنظام الثبات.", "خفف السرعة. راجع دليل السيارة إذا بقي الضوء ثابتاً بعد استقرار الطريق.", "السلامة"),
+    Warning("ضغط الإطارات TPMS", "🛞", Amber, "متوسط", "ضغط أحد الإطارات منخفض أو يوجد خلل بحساس الضغط.", "ثقب، تغير حرارة الجو أو حساس تالف.", "افحص ضغط الإطارات وهي باردة وفق ملصق باب السيارة وتأكد من عدم وجود ثقب.", "الإطارات"),
+    Warning("الوسادة الهوائية", "🎈", Danger, "عالٍ", "قد لا تعمل الوسائد الهوائية أو شدادات الأحزمة كما ينبغي.", "حساس تصادم، توصيلات أو وحدة SRS.", "افحص النظام لدى فني مختص بأقرب وقت. لا تعبث بتوصيلات الوسائد الهوائية.", "السلامة"),
+    Warning("الوقود منخفض", "⛽", Amber, "تنبيه", "وصل الوقود إلى مستوى الاحتياطي.", "انخفاض مستوى الوقود أو خلل عوامة القياس.", "خطط للتزود بالوقود ولا تعتمد على المسافة التقديرية وحدها.", "المحرك"),
+    Warning("حرارة ناقل الحركة", "⚙️", Danger, "عالٍ", "حرارة ناقل الحركة أعلى من المجال الطبيعي.", "حمل زائد، نقص زيت القير أو خلل تبريد.", "توقف بمكان آمن واتبع دليل السيارة. اطلب فحصاً إذا استمر التحذير.", "ناقل الحركة"),
+    Warning("فلتر جسيمات الديزل", "♨️", Amber, "متوسط", "قد يحتاج فلتر DPF إلى دورة تنظيف أو يوجد خلل بالنظام.", "تراكم السخام أو حساس ضغط/حرارة.", "راجع دليل السيارة ولا تنفذ تجديداً قسرياً دون معرفة الإجراء الصحيح.", "المحرك"),
+    Warning("حزام الأمان", "🧍", Amber, "تنبيه", "أحد الركاب لا يستخدم حزام الأمان أو يوجد حمل على المقعد.", "حزام غير مربوط أو حساس المقعد.", "اربط أحزمة جميع الركاب قبل التحرك.", "السلامة"),
+    Warning("المفتاح غير موجود", "🔑", Amber, "تنبيه", "السيارة لا تتعرف على المفتاح الذكي.", "بطارية المفتاح ضعيفة أو المفتاح خارج نطاق الاستقبال.", "قرّب المفتاح من زر التشغيل أو استخدم موضع الطوارئ المذكور بدليل السيارة.", "الكهرباء")
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DriverAssistantApp() {
-    var showSplash by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(1850)
-        showSplash = false
-    }
+private fun DarbakApp() {
+    var splash by rememberSaveable { mutableStateOf(true) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedWarning by remember { mutableStateOf<Warning?>(null) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(2100); splash = false }
+
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = Gold,
-            secondary = Color(0xFF55C6B0),
-            background = Background,
-            surface = SurfaceDark,
-            onBackground = Color.White,
-            onSurface = Color.White
+            primary = Cyan, secondary = Mint, background = Ink, surface = Panel,
+            onBackground = Color.White, onSurface = Color.White
         )
     ) {
-        AnimatedVisibility(
-            visible = showSplash,
-            enter = fadeIn(),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 8 })
-        ) {
-            DarbakSplash()
+        AnimatedVisibility(visible = splash, enter = fadeIn(), exit = fadeOut()) {
+            SplashScreen()
         }
-        if (!showSplash) DarbakMainContent()
+        if (!splash) {
+            Scaffold(
+                containerColor = Ink,
+                topBar = {
+                    TopAppBar(
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                BrandMark(38)
+                                Column {
+                                    Text("دربك", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                                    Text("مساعدك على الطريق", color = Soft, fontSize = 10.sp)
+                                }
+                            }
+                        },
+                        actions = {
+                            IconButton(onClick = { tab = 4 }) { Icon(Icons.Default.Person, "حسابي", tint = Cyan) }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)
+                    )
+                },
+                bottomBar = {
+                    NavigationBar(containerColor = Color(0xFF0B1725), tonalElevation = 0.dp) {
+                        val labels = listOf("الرئيسية", "العلامات", "التشخيص", "كراجك", "المزيد")
+                        val icons = listOf(Icons.Default.Home, Icons.Default.Warning, Icons.Default.Mic, Icons.Default.DirectionsCar, Icons.Default.GridView)
+                        labels.forEachIndexed { index, label ->
+                            NavigationBarItem(
+                                selected = tab == index,
+                                onClick = { tab = index; selectedWarning = null },
+                                icon = { Icon(icons[index], contentDescription = label) },
+                                label = { Text(label, fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Ink, selectedTextColor = Cyan,
+                                    indicatorColor = Cyan, unselectedIconColor = Soft, unselectedTextColor = Soft
+                                )
+                            )
+                        }
+                    }
+                }
+            ) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding)) {
+                    when {
+                        selectedWarning != null -> WarningDetails(selectedWarning!!) { selectedWarning = null }
+                        tab == 0 -> HomeScreen(
+                            onWarnings = { tab = 1 },
+                            onDiagnosis = { tab = 2 },
+                            onGarage = { tab = 3 },
+                            onMore = { tab = 4 }
+                        )
+                        tab == 1 -> WarningLibrary { selectedWarning = it }
+                        tab == 2 -> DiagnosisScreen()
+                        tab == 3 -> GarageScreen()
+                        else -> MoreScreen(onOpenWarnings = { tab = 1 }, onOpenQuiz = { tab = 4 })
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun DarbakSplash() {
+private fun BrandMark(size: Int) {
+    Box(
+        Modifier.size(size.dp).clip(RoundedCornerShape((size / 3).dp))
+            .background(Brush.linearGradient(listOf(Cyan, Color(0xFF1B8DB7), Color(0xFF164A70)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Default.Route, contentDescription = null, tint = Ink, modifier = Modifier.size((size * .62f).dp))
+    }
+}
+
+@Composable
+private fun SplashScreen() {
     Box(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                listOf(Color(0xFF10151D), Color(0xFF1B2B3D), Color(0xFF10151D))
-            )
+            Brush.verticalGradient(listOf(Color(0xFF050B13), Color(0xFF10283D), Color(0xFF06111E)))
         ),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            Box(
-                Modifier.size(112.dp)
-                    .background(
-                        Brush.linearGradient(listOf(Color(0xFFFFD77A), Color(0xFFB77B20))),
-                        RoundedCornerShape(34.dp)
-                    )
-                    .border(1.dp, Color(0xFFFFE7AF), RoundedCornerShape(34.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = Color(0xFF17202B), modifier = Modifier.size(64.dp))
-            }
-            Text("دربك", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            Text("طريقك أأمن… وكل مشوار محسوب", color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(3) { Box(Modifier.size(6.dp).background(Gold, RoundedCornerShape(50))) }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            BrandMark(116)
+            Text("دربك", color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Black)
+            Text("طريقك أأمن… وكل مشوار محسوب", color = Cyan, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                repeat(3) { Box(Modifier.size(7.dp).clip(CircleShape).background(if (it == 1) Mint else Cyan.copy(alpha = .4f))) }
             }
         }
-        Text(
-            "مساعدك الذكي على الطريق",
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
-            color = Muted, fontSize = 11.sp, letterSpacing = 1.sp
-        )
+        Text("مساعد السائق العراقي", Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp), color = Soft, fontSize = 12.sp)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DarbakMainContent() {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("الرئيسية", "الصيانة", "الحاسبات", "الطوارئ", "السفر")
-    val icons = listOf(Icons.Default.Home, Icons.Default.Build, Icons.Default.Calculate, Icons.Default.Phone, Icons.Default.DirectionsCar)
+private fun PageTitle(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text(subtitle, color = Soft, fontSize = 12.sp)
+    }
+}
 
-    Scaffold(
-        containerColor = Background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            Modifier.size(38.dp).background(
-                                Brush.linearGradient(listOf(Color(0xFFFFD77A), Color(0xFFB77B20))),
-                                RoundedCornerShape(12.dp)
-                            ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = Background, modifier = Modifier.size(23.dp))
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                            Text("دربك", color = Gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                            Text("مساعد السائق العراقي", color = Muted, fontSize = 10.sp)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Background)
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = Color(0xFF151E29), tonalElevation = 0.dp) {
-                tabs.forEachIndexed { index, label ->
-                    NavigationBarItem(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        icon = { Icon(icons[index], contentDescription = label, modifier = Modifier.size(21.dp)) },
-                        label = { Text(label, fontSize = 10.sp, fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors()
-                    )
-                }
+@Composable
+private fun FeatureCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color = Cyan, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(color.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = color, modifier = Modifier.size(25.dp))
             }
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
-                0 -> HomeScreen(onOpenWarnings = { tab = 0 }, onOpenMaintenance = { tab = 1 }, onOpenEmergency = { tab = 3 })
-                1 -> MaintenanceScreen()
-                2 -> CalculatorsScreen()
-                3 -> EmergencyScreen()
-                else -> TripScreen()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(subtitle, color = Soft, fontSize = 11.sp)
             }
+            Icon(Icons.Default.ChevronLeft, null, tint = Soft)
         }
     }
 }
 
 @Composable
-private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10151D), Color(0xFF131D29)))).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content
-    )
-}
-
-@Composable
-private fun SectionTitle(title: String, subtitle: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = Muted)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit, onOpenEmergency: () -> Unit) {
+private fun HomeScreen(onWarnings: () -> Unit, onDiagnosis: () -> Unit, onGarage: () -> Unit, onMore: () -> Unit) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("driver_assistant", 0) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var selected by remember { mutableStateOf<WarningInfo?>(null) }
-    var showVehicleDialog by rememberSaveable { mutableStateOf(false) }
-    var carMake by rememberSaveable { mutableStateOf(prefs.getString("car_make", "") ?: "") }
-    var carModel by rememberSaveable { mutableStateOf(prefs.getString("car_model", "") ?: "") }
-    var carYear by rememberSaveable { mutableStateOf(prefs.getString("car_year", "") ?: "") }
-    var carPlate by rememberSaveable { mutableStateOf(prefs.getString("car_plate", "") ?: "") }
-    val filtered = warningSigns.filter { it.title.contains(query, true) || it.meaning.contains(query, true) }
-    val hasVehicle = carMake.isNotBlank() || carModel.isNotBlank() || carYear.isNotBlank()
-    val vehicleSummary = listOf(carMake, carModel, carYear).filter { it.isNotBlank() }.joinToString(" ")
-    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-    val challengeKey = "${Calendar.getInstance().get(Calendar.YEAR)}-$dayOfYear"
-    var challengeDone by rememberSaveable(challengeKey) { mutableStateOf(prefs.getBoolean("challenge_done_$challengeKey", false)) }
-    var challengePoints by rememberSaveable { mutableIntStateOf(prefs.getInt("challenge_points", 0)) }
-    val dailyChallenge = dailyChallenges[dayOfYear % dailyChallenges.size]
-
+    val prefs = remember { context.getSharedPreferences("darbak", Context.MODE_PRIVATE) }
+    val car = remember { mutableStateOf(prefs.getString("car_name", "") ?: "") }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Box(
-                Modifier.fillMaxWidth()
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color(0xFF304B62), Color(0xFF1D2B3B), Color(0xFF202A36))
-                        ),
-                        RoundedCornerShape(26.dp)
-                    )
-                    .border(1.dp, Color(0xFF526B7E).copy(alpha = 0.45f), RoundedCornerShape(26.dp))
-            ) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(14.dp)
-                        .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+            Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17415A), Color(0xFF102438), Panel))).padding(20.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("هلا بيك بدربك 👋", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                        Text("كل ما تحتاجه لسيارتك… بمكان واحد", color = Soft, fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(onClick = onWarnings, label = { Text("علامات الطبلون") }, leadingIcon = { Icon(Icons.Default.Warning, null) })
+                            AssistChip(onClick = onDiagnosis, label = { Text("افحص عطل") }, leadingIcon = { Icon(Icons.Default.Bolt, null) })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Default.DirectionsCar, null, tint = Mint)
+                            Text(if (car.value.isBlank()) "أضف سيارتك حتى ترتب صيانتها" else "سيارتك: " + car.value, color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item { PageTitle("شنو تحتاج اليوم؟", "خدمات دربك السريعة") }
+        item { FeatureCard("تشخيص بالصور والصوت", "صوّر العلامة أو سجّل صوت السيارة", Icons.Default.Mic, Mint, onDiagnosis) }
+        item { FeatureCard("موسوعة علامات الطبلون", "صور ورموز ومعنى كل تحذير وطريقة التصرف", Icons.Default.Warning, Amber, onWarnings) }
+        item { FeatureCard("كراج سيارتي", "بيانات السيارة والصيانة والتذكيرات", Icons.Default.DirectionsCar, Cyan, onGarage) }
+        item { FeatureCard("مساعد الطريق", "الطوارئ، فحص قبل السفر، وإرشادات السلامة", Icons.Default.Route, Mint, onMore) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10283A)), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("نصيحة دربك", color = Mint, fontWeight = FontWeight.Bold)
+                    Text("إذا ظهرت لمبة الزيت الحمراء أو ارتفعت حرارة المحرك، توقف بمكان آمن وأطفئ المحرك. لا تكمل القيادة.", color = Color.White, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarningLibrary(onSelect: (Warning) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("الكل") }
+    val categories = listOf("الكل", "المحرك", "الفرامل", "الكهرباء", "الإطارات", "السلامة")
+    val filtered = warnings.filter {
+        (category == "الكل" || it.category == category) &&
+            (it.name.contains(query, true) || it.meaning.contains(query, true) || it.category.contains(query, true))
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        PageTitle("موسوعة علامات الطبلون", "اختار الرمز حتى تشوف معناه وأسبابه والتصرف الصحيح")
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("ابحث عن علامة…") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            categories.forEach { item ->
+                FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            items(filtered) { warning ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onSelect(warning) },
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(17.dp)
                 ) {
-                    Text("DRIVE SMART  •  IRAQ", color = Color(0xFFFFD77A), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                }
-                Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = 58.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("كل مشوار إله درب…\nوخلي دربك آمن", color = Color.White, fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.Black)
-                    Text("معلومات سيارتك، صيانتها، ومساعدتك وقت الحاجة — كلها بمكان واحد.", color = Color(0xFFD3DEE8), fontSize = 13.sp, lineHeight = 20.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onOpenMaintenance,
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background),
-                            shape = RoundedCornerShape(13.dp)
-                        ) {
-                            Icon(Icons.Default.Build, null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("صيانة سيارتي", fontWeight = FontWeight.Bold)
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(54.dp).clip(RoundedCornerShape(15.dp)).background(warning.color.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+                            Text(warning.symbol, color = warning.color, fontSize = 22.sp, fontWeight = FontWeight.Black)
                         }
-                        OutlinedButton(
-                            onClick = onOpenEmergency,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                            shape = RoundedCornerShape(13.dp)
-                        ) {
-                            Icon(Icons.Default.Phone, null, tint = Color.White, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("مساعدة الطريق", color = Color.White)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(warning.name, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(warning.level, color = warning.color, fontSize = 11.sp)
+                            Text(warning.category, color = Soft, fontSize = 10.sp)
                         }
-                    }
-                }
-                Icon(
-                    Icons.Default.DirectionsCar,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.07f),
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp).size(100.dp)
-                )
-            }
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (hasVehicle) "سيارتي 🚘" else "أضف سيارتك 🚘", color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(if (hasVehicle) vehicleSummary else "احفظ نوع سيارتك حتى تكون بياناتها جاهزة عند الحاجة.", color = Color.White, fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { showVehicleDialog = true }) { Text(if (hasVehicle) "تعديل البيانات" else "إضافة سيارة") }
-                        if (hasVehicle) {
-                            Button(
-                                onClick = {
-                                    val share = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_SUBJECT, "بطاقة سيارتي - دربك")
-                                        putExtra(Intent.EXTRA_TEXT, "🚘 بطاقة سيارتي من تطبيق دربك\nالسيارة: $vehicleSummary\nرقم اللوحة: ${carPlate.ifBlank { "غير مضاف" }}\n#دربك #مساعد_السائق")
-                                    }
-                                    context.startActivity(Intent.createChooser(share, "مشاركة بطاقة السيارة"))
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-                            ) { Text("مشاركة البطاقة") }
-                        }
+                        Icon(Icons.Default.ChevronLeft, null, tint = Soft)
                     }
                 }
             }
+            if (filtered.isEmpty()) item { Text("ما لكيت علامة بهالبحث.", color = Soft, modifier = Modifier.padding(20.dp)) }
         }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF263B35)), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("تحدي دربك اليوم 🎯", color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                        Text("$challengePoints نقطة", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    Text(dailyChallenge, color = Color.White, fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                prefs.edit().putBoolean("challenge_done_$challengeKey", true)
-                                    .putInt("challenge_points", challengePoints + 10).apply()
-                                challengePoints += 10
-                                challengeDone = true
-                            },
-                            enabled = !challengeDone,
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-                        ) { Text(if (challengeDone) "أكملت التحدي ✓" else "أنجزت التحدي +10") }
-                        OutlinedButton(onClick = {
-                            val share = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, "🎯 تحدي دربك اليوم:\n$dailyChallenge\nخلّينا نسوق بأمان. #دربك")
-                            }
-                            context.startActivity(Intent.createChooser(share, "مشاركة تحدي اليوم"))
-                        }) { Text("شارك التحدي") }
-                    }
-                    Text("النقاط تُحفظ على جهازك، والتحدي يتجدد يومياً.", color = Muted, fontSize = 11.sp)
-                }
-            }
-        }
-        item { SectionTitle("دليل علامات الطبلون", "ابحث عن العلامة واعرف شنو تسوي") }
-        item {
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("مثلاً: حرارة، زيت، بطارية...") },
-                leadingIcon = { Icon(Icons.Default.Warning, null) }, singleLine = true,
-                shape = RoundedCornerShape(14.dp)
-            )
-        }
-        items(filtered) { sign ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                shape = RoundedCornerShape(16.dp),
-                onClick = { selected = sign }
-            ) {
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(sign.color, RoundedCornerShape(50)))
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(sign.title, color = Color.White, fontWeight = FontWeight.Bold)
-                        Text(sign.level, color = sign.color, fontSize = 12.sp)
-                    }
-                    Text("التفاصيل ←", color = Gold, fontSize = 12.sp)
-                }
-            }
-        }
-        if (filtered.isEmpty()) item { Text("ما لكيت علامة بهالاسم. جرّب كلمة ثانية.", color = Muted) }
-        item {
-            Text("تنبيه: ألوان ومعاني العلامات قد تختلف حسب نوع السيارة وسنتها. دليل المالك والفحص الفني هما المرجع.", color = Muted, fontSize = 11.sp)
-        }
-    }
-
-    if (showVehicleDialog) {
-        AlertDialog(
-            onDismissRequest = { showVehicleDialog = false },
-            containerColor = SurfaceDark,
-            title = { Text("بيانات سيارتي", color = Color.White, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(carMake, { carMake = it }, label = { Text("الشركة (مثلاً Toyota)") }, singleLine = true)
-                    OutlinedTextField(carModel, { carModel = it }, label = { Text("الموديل (مثلاً Camry)") }, singleLine = true)
-                    OutlinedTextField(carYear, { carYear = it.filter(Char::isDigit).take(4) }, label = { Text("سنة الصنع") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                    OutlinedTextField(carPlate, { carPlate = it }, label = { Text("رقم اللوحة (اختياري)") }, singleLine = true)
-                    Text("تبقى البيانات محفوظة على هذا الجهاز فقط، ورقم اللوحة اختياري.", color = Muted, fontSize = 11.sp)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    prefs.edit().putString("car_make", carMake.trim()).putString("car_model", carModel.trim())
-                        .putString("car_year", carYear.trim()).putString("car_plate", carPlate.trim()).apply()
-                    showVehicleDialog = false
-                }) { Text("حفظ", color = Gold) }
-            },
-            dismissButton = { TextButton(onClick = { showVehicleDialog = false }) { Text("إلغاء", color = Muted) } }
-        )
-    }
-
-    selected?.let { sign ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            containerColor = SurfaceDark,
-            title = { Text(sign.title, color = Color.White, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(sign.level, color = sign.color, fontWeight = FontWeight.Bold)
-                    Text("شنو معناها؟\n${sign.meaning}", color = Color.White)
-                    Text("شنو تسوي؟\n${sign.action}", color = Color.White)
-                }
-            },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("فهمت", color = Gold) } }
-        )
     }
 }
 
 @Composable
-private fun MaintenanceScreen() {
+private fun WarningDetails(warning: Warning, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = onBack) { Icon(Icons.Default.ArrowForward, null); Text("رجوع للموسوعة") }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(warning.symbol, fontSize = 58.sp, color = warning.color)
+                Text(warning.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Surface(color = warning.color.copy(alpha = .15f), shape = CircleShape) {
+                    Text(warning.level, color = warning.color, modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        InfoBlock("شنو معناها؟", warning.meaning, Icons.Default.Info, Cyan)
+        InfoBlock("الأسباب المحتملة", warning.causes, Icons.Default.Search, Amber)
+        InfoBlock("شنو تسوي؟", warning.action, Icons.Default.HealthAndSafety, if (warning.level.contains("شديد") || warning.level.contains("عالٍ")) Danger else Mint)
+        Text("ملاحظة: شكل الرمز ومكانه يختلف حسب الشركة والموديل. راجع دليل سيارتك، وهذه المعلومات إرشادية وليست بديلاً عن الفحص الفني.", color = Soft, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun InfoBlock(title: String, body: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Icon(icon, null, tint = tint)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, color = tint, fontWeight = FontWeight.Bold)
+                Text(body, color = Color.White, fontSize = 13.sp, lineHeight = 20.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosisScreen() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("driver_assistant", 0) }
+    var recording by remember { mutableStateOf(false) }
+    var audioPath by remember { mutableStateOf<String?>(null) }
+    var seconds by remember { mutableIntStateOf(0) }
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+    var photoNote by remember { mutableStateOf("") }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var status by remember { mutableStateOf("اختار صورة أو سجّل صوت حتى تبدأ") }
+    var permissionGranted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { selectedUri = it; if (it != null) status = "تم اختيار الصورة. قارن الرمز بموسوعة الطبلون." }
+
+    fun startRecording() {
+        try {
+            val file = File(context.cacheDir, "darbak-audio-" + System.currentTimeMillis() + ".m4a")
+            val media = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            media.setAudioSource(MediaRecorder.AudioSource.MIC)
+            media.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            media.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            media.setAudioEncodingBitRate(96000)
+            media.setAudioSamplingRate(44100)
+            media.setOutputFile(file.absolutePath)
+            media.prepare()
+            media.start()
+            recorder = media
+            audioPath = file.absolutePath
+            seconds = 0
+            recording = true
+            status = "جاري تسجيل الصوت… خَلّي الهاتف بعيد عن الأجزاء المتحركة والحارة."
+        } catch (e: Exception) {
+            status = "تعذر بدء التسجيل. تأكد من صلاحية المايكروفون."
+            recording = false
+        }
+    }
+
+    fun stopRecording() {
+        try {
+            recorder?.stop()
+            recorder?.release()
+            recorder = null
+            recording = false
+            status = "انحفظ التسجيل. تگدر تسمعه أو تحفظ ملاحظاتك."
+        } catch (e: Exception) {
+            recorder?.release()
+            recorder = null
+            recording = false
+            status = "التسجيل قصير أو لم يكتمل. جرّب مرة ثانية."
+        }
+    }
+
+    LaunchedEffect(recording) {
+        while (recording) {
+            kotlinx.coroutines.delay(1000)
+            seconds++
+            if (seconds >= 30) stopRecording()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        PageTitle("مركز التشخيص", "صورة للعلامة أو تسجيل لصوت السيارة")
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.CameraAlt, null, tint = Cyan, modifier = Modifier.size(25.dp))
+                    Text("تشخيص بالصورة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("صوّر لمبة الطبلون أو اختار صورة من المعرض. إذا الرمز واضح، افتح الموسوعة وابحث عن اسمه.", color = Soft, fontSize = 12.sp, lineHeight = 18.sp)
+                Button(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.AddPhotoAlternate, null); Spacer(Modifier.width(8.dp)); Text("اختيار صورة من المعرض")
+                }
+                selectedUri?.let { uri ->
+                    Text("تم اختيار صورة بنجاح: " + (uri.lastPathSegment ?: "صورة"), color = Mint, fontSize = 11.sp)
+                }
+                OutlinedTextField(value = photoNote, onValueChange = { photoNote = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ملاحظات عن العلامة (اختياري)") })
+                Text("حالياً لا يوجد محرك ذكاء اصطناعي متصل لتحليل الصورة تلقائياً؛ لا نعرض نتيجة وهمية. استخدم الموسوعة للتأكد من الرمز.", color = Amber, fontSize = 11.sp)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.GraphicEq, null, tint = Mint, modifier = Modifier.size(25.dp))
+                    Text("تسجيل صوت السيارة", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("سجّل صوت المحرك أو الطقطقة أو الصفير أو الفرامل أو المكيف. الحد الأقصى 30 ثانية.", color = Soft, fontSize = 12.sp, lineHeight = 18.sp)
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0B1A29)).padding(18.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(if (recording) Icons.Default.FiberManualRecord else Icons.Default.Mic, null, tint = if (recording) Danger else Mint, modifier = Modifier.size(40.dp))
+                        Text(if (recording) "جاري التسجيل • " + seconds + " ثانية" else "جاهز للتسجيل", color = Color.White, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            repeat(15) { i -> Box(Modifier.width(4.dp).height((8 + ((i * 7 + seconds * 3) % 25)).dp).clip(CircleShape).background(if (recording) Mint else Cyan.copy(alpha = .45f))) }
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        if (recording) stopRecording()
+                        else if (permissionGranted) startRecording()
+                        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = if (recording) Danger else Mint, contentColor = Ink)
+                ) {
+                    Icon(if (recording) Icons.Default.Stop else Icons.Default.Mic, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (recording) "إيقاف التسجيل" else "ابدأ تسجيل الصوت")
+                }
+                if (audioPath != null && !recording) {
+                    OutlinedButton(onClick = {
+                        try {
+                            val player = MediaPlayer()
+                            player.setDataSource(audioPath)
+                            player.setOnCompletionListener { it.release() }
+                            player.prepare()
+                            player.start()
+                        } catch (_: Exception) { status = "تعذر تشغيل التسجيل." }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.PlayArrow, null); Text("استمع إلى التسجيل")
+                    }
+                }
+                Text(status, color = Mint, fontSize = 11.sp)
+                OutlinedTextField(value = photoNote, onValueChange = { photoNote = it }, modifier = Modifier.fillMaxWidth(), label = { Text("شنو نوع الصوت؟ (مثلاً: طقطقة عند التشغيل)") })
+                Text("التسجيل يحفظ مؤقتاً على الجهاز. التطبيق لا يملك حالياً نموذجاً صوتياً مدرّباً؛ لا يمكنه تحديد القطعة التالفة من الصوت وحده.", color = Amber, fontSize = 11.sp, lineHeight = 17.sp)
+                Text("إذا ظهر صوت قوي مفاجئ أو تحذير زيت/حرارة أو مشكلة بالفرامل، توقف بمكان آمن واطلب فحصاً مختصاً.", color = Danger, fontSize = 11.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GarageScreen() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("darbak", Context.MODE_PRIVATE) }
+    var car by rememberSaveable { mutableStateOf(prefs.getString("car_name", "") ?: "") }
+    var year by rememberSaveable { mutableStateOf(prefs.getString("car_year", "") ?: "") }
     var currentKm by rememberSaveable { mutableStateOf(prefs.getString("current_km", "") ?: "") }
-    var lastKm by rememberSaveable { mutableStateOf(prefs.getString("last_oil_km", "") ?: "") }
+    var lastOil by rememberSaveable { mutableStateOf(prefs.getString("last_oil", "") ?: "") }
     var interval by rememberSaveable { mutableStateOf(prefs.getString("oil_interval", "5000") ?: "5000") }
-    var saved by rememberSaveable { mutableStateOf(false) }
-    val current = currentKm.toIntOrNull()
-    val last = lastKm.toIntOrNull()
-    val every = interval.toIntOrNull()
-    val valid = current != null && last != null && every != null && current >= 0 && last >= 0 && every > 0 && current >= last
-    val next = if (valid) last!! + every!! else null
-    val remaining = if (valid) next!! - current!! else null
-
-    PageColumn {
-        SectionTitle("دفتر صيانة سيارتك 🛠️", "تابع موعد تبديل الزيت ولا تعتمد على التخمين")
-        OutlinedTextField(currentKm, { currentKm = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("عداد السيارة الحالي (كم)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-        OutlinedTextField(lastKm, { lastKm = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("العداد عند آخر تبديل زيت (كم)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-        OutlinedTextField(interval, { interval = it.filter(Char::isDigit); saved = false }, Modifier.fillMaxWidth(), label = { Text("فترة التبديل حسب دليل السيارة (كم)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-        if (valid) {
-            Card(colors = CardDefaults.cardColors(containerColor = if (remaining!! <= 0) Color(0xFF512D2D) else Color(0xFF1D403B)), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (remaining!! <= 0) "موعد التبديل وصل أو تجاوزته" else "موعد التبديل القادم", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("${next} كم", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    Text(if (remaining!! <= 0) "متجاوز بمقدار ${-remaining} كم" else "باقي ${remaining} كم", color = Color.White)
-                }
-            }
-        } else {
-            Text("أدخل أرقاماً صحيحة، وتأكد أن العداد الحالي لا يقل عن قراءة آخر تبديل.", color = Muted, fontSize = 12.sp)
-        }
-        Button(
-            onClick = {
-                prefs.edit().putString("current_km", currentKm).putString("last_oil_km", lastKm).putString("oil_interval", interval).apply()
-                saved = true
-            },
-            enabled = valid,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-        ) { Text("حفظ بيانات الصيانة", fontWeight = FontWeight.Bold) }
-        if (saved) Text("تم حفظ بياناتك على هذا الجهاز ✓", color = Color(0xFF66D19E))
-        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("مهم", color = Gold, fontWeight = FontWeight.Bold)
-                Text("فترة تبديل الزيت تختلف حسب نوع المحرك والزيت وظروف القيادة. اعتمد توصية الشركة المصنعة، وغيّر الفترة أعلاه وفق دليل سيارتك.", color = Color.White, fontSize = 13.sp)
+    val remaining = (lastOil.toIntOrNull() ?: 0) + (interval.toIntOrNull() ?: 5000) - (currentKm.toIntOrNull() ?: 0)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("كراج سيارتي", "بياناتك وسجل الصيانة يبقون على جهازك")
+        OutlinedTextField(value = car, onValueChange = { car = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الشركة والموديل") }, placeholder = { Text("مثلاً: تويوتا كامري") })
+        OutlinedTextField(value = year, onValueChange = { year = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سنة الصنع") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(value = currentKm, onValueChange = { currentKm = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عداد السيارة الحالي (كم)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Divider(color = Panel2)
+        Text("تذكير زيت المحرك", color = Mint, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = lastOil, onValueChange = { lastOil = it }, modifier = Modifier.fillMaxWidth(), label = { Text("قراءة العداد عند آخر تبديل") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        OutlinedTextField(value = interval, onValueChange = { interval = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الفاصل المقترح بالكيلومتر") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(if (remaining >= 0) "المتبقي للتبديل: " + remaining + " كم" else "تجاوز موعد التبديل بمقدار " + (-remaining) + " كم", color = if (remaining >= 0) Mint else Danger, fontWeight = FontWeight.Bold)
+                Text("اتبع مواصفات الزيت وفترة التبديل المحددة من الشركة المصنعة لسيارتك.", color = Soft, fontSize = 11.sp)
             }
         }
+        Button(onClick = {
+            prefs.edit().putString("car_name", car).putString("car_year", year).putString("current_km", currentKm).putString("last_oil", lastOil).putString("oil_interval", interval).apply()
+        }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Save, null); Spacer(Modifier.width(8.dp)); Text("حفظ بيانات السيارة") }
+        Text("البيانات محفوظة محلياً على هذا الهاتف، ولا يتم رفعها إلى خادم.", color = Soft, fontSize = 11.sp)
     }
 }
 
 @Composable
-private fun CalculatorsScreen() {
-    var distance by rememberSaveable { mutableStateOf("") }
-    var litres by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    val km = distance.toDoubleOrNull()
-    val fuel = litres.toDoubleOrNull()
-    val unitPrice = price.toDoubleOrNull()
-    val valid = km != null && fuel != null && unitPrice != null && km > 0 && fuel > 0 && unitPrice >= 0
-    val consumption = if (valid) km!! / fuel!! * 100 else null
-    val cost = if (valid) fuel!! * unitPrice!! else null
-
-    PageColumn {
-        SectionTitle("حاسبة صرفية البنزين ⛽", "احسب استهلاك سيارتك وتكلفة التعبئة")
-        OutlinedTextField(distance, { distance = it }, Modifier.fillMaxWidth(), label = { Text("المسافة المقطوعة (كم)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        OutlinedTextField(litres, { litres = it }, Modifier.fillMaxWidth(), label = { Text("كمية الوقود المستهلكة (لتر)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        OutlinedTextField(price, { price = it }, Modifier.fillMaxWidth(), label = { Text("سعر اللتر بالدينار العراقي") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-        if (valid) {
-            ResultCard("معدل الاستهلاك", String.format("%.1f لتر / 100 كم", consumption), "كلما قل الرقم غالباً كانت الصرفية أفضل، مع مراعاة نوع السيارة والظروف.")
-            ResultCard("تكلفة الوقود", String.format("%,.0f د.ع", cost), "تكلفة الوقود المستخدم في المسافة المدخلة.")
-        } else {
-            Text("أدخل المسافة واللترات والسعر بأرقام صحيحة حتى تظهر النتيجة.", color = Muted, fontSize = 12.sp)
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("طريقة أدق للقياس", color = Gold, fontWeight = FontWeight.Bold)
-                Text("املأ الخزان، صفّر عداد الرحلة، ثم قد السيارة بشكل طبيعي وأعد التعبئة. سجّل المسافة واللترات المضافة للحصول على تقدير عملي.", color = Color.White, fontSize = 13.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResultCard(title: String, value: String, note: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1D403B)), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Muted, fontSize = 12.sp)
-            Text(value, color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text(note, color = Color.White, fontSize = 11.sp)
-        }
-    }
-}
-
-private data class EmergencyContact(val name: String, val number: String, val note: String)
-
-@Composable
-private fun EmergencyScreen() {
+private fun MoreScreen(onOpenWarnings: () -> Unit, onOpenQuiz: () -> Unit) {
     val context = LocalContext.current
-    var roadIssue by rememberSaveable { mutableStateOf("") }
-    val contacts = listOf(
-        EmergencyContact("الشرطة", "104", "للحالات الأمنية والبلاغات"),
-        EmergencyContact("الإسعاف", "122", "للحالات الطبية الطارئة"),
-        EmergencyContact("الدفاع المدني", "115", "للحريق والإنقاذ")
-    )
-    PageColumn {
-        SectionTitle("مساعدة على الطريق ☎️", "اتصل بالجهة المناسبة عند الحاجة")
-        contacts.forEach { contact ->
-            Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(contact.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text(contact.note, color = Muted, fontSize = 12.sp)
-                        Text(contact.number, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
+    var answer by rememberSaveable { mutableIntStateOf(-1) }
+    var checked by rememberSaveable { mutableStateOf(false) }
+    val emergencyNumbers = listOf("الإسعاف" to "122", "الشرطة" to "104", "الدفاع المدني" to "115")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PageTitle("المزيد من دربك", "معلومات وأدوات تساعدك بالطريق")
+        FeatureCard("اختبر معلوماتك المرورية", "سؤال سريع عن السلامة", Icons.Default.Quiz, Amber) { checked = false; answer = -1 }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("تحدي السلامة", color = Amber, fontWeight = FontWeight.Bold)
+                Text("إذا أضاءت لمبة ضغط الزيت الحمراء أثناء القيادة، شنو التصرف الصحيح؟", color = Color.White, fontWeight = FontWeight.SemiBold)
+                listOf("أزيد سرعة السيارة", "أتوقف بأمان وأطفئ المحرك", "أكمل إلى البيت").forEachIndexed { index, option ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (answer == index) Panel2 else Deep).clickable { answer = index; checked = false }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = answer == index, onClick = { answer = index; checked = false })
+                        Text(option, color = Color.White, fontSize = 13.sp)
                     }
-                    Button(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${contact.number}"))
+                }
+                Button(onClick = { checked = true }, enabled = answer >= 0, modifier = Modifier.fillMaxWidth()) { Text("تحقق من الإجابة") }
+                if (checked) Text(if (answer == 1) "إجابة صحيحة! سلامتك أولاً." else "مو صحيح. لمبة ضغط الزيت الحمراء تستوجب التوقف وإطفاء المحرك.", color = if (answer == 1) Mint else Danger, fontWeight = FontWeight.Bold)
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("أرقام الطوارئ في العراق", color = Cyan, fontWeight = FontWeight.Bold)
+                emergencyNumbers.forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(pair.first, color = Color.White, modifier = Modifier.weight(1f))
+                        Text(pair.second, color = Mint, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                        IconButton(onClick = {
+                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + pair.second))
                             context.startActivity(intent)
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-                    ) { Icon(Icons.Default.Phone, null); Spacer(Modifier.width(5.dp)); Text("اتصال") }
+                        }) { Icon(Icons.Default.Call, null, tint = Mint) }
+                    }
                 }
+                Text("تحقق من الأرقام المحلية قبل الاعتماد عليها في الطوارئ.", color = Soft, fontSize = 10.sp)
             }
         }
-        Button(
-            onClick = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=ميكانيكي+قريب+مني"))
-                context.startActivity(intent)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF315C79))
-        ) { Icon(Icons.Default.Map, null); Spacer(Modifier.width(8.dp)); Text("ابحث عن ورشة قريبة") }
-        Divider(color = SurfaceDark)
-        SectionTitle("شارك تنبيهاً عن الطريق", "أنشئ رسالة جاهزة وأرسلها للمجموعات أو أصدقائك")
-        OutlinedTextField(
-            value = roadIssue, onValueChange = { roadIssue = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text("اكتب وصف الحالة: حفرة، إغلاق، عطل...") }, minLines = 2
-        )
-        Button(
-            onClick = {
-                val share = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, "تنبيه طريق")
-                    putExtra(Intent.EXTRA_TEXT, "⚠️ تنبيه طريق من دربك\n$roadIssue\nيرجى التأكد من الحالة قبل إعادة النشر. #دربك")
-                }
-                context.startActivity(Intent.createChooser(share, "مشاركة تنبيه الطريق"))
-            },
-            enabled = roadIssue.isNotBlank(), modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-        ) { Text("مشاركة التنبيه") }
-        Text("المشاركة ترسل النص عبر التطبيقات الموجودة على جهازك؛ لا يوجد حالياً بث مباشر أو خريطة بلاغات مجتمعية داخل التطبيق.", color = Muted, fontSize = 11.sp)
-        Text("ملاحظة: الأرقام أعلاه معلومات إرشادية؛ تحقق من توفرها وتحديثها في محافظتك. في الخطر المباشر استخدم رقم الطوارئ الرسمي المحلي.", color = Muted, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun TripScreen() {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("driver_assistant", 0) }
-    val tasks = listOf(
-        "فحص ضغط الإطارات والإطار الاحتياطي",
-        "فحص زيت المحرك وسائل التبريد",
-        "التأكد من عمل الأضواء والإشارات",
-        "فحص الفرامل ومسّاحات الزجاج",
-        "شحن الهاتف وتجهيز كابل الشحن",
-        "حمل رخصة القيادة وأوراق السيارة",
-        "تجهيز ماء للشرب وحقيبة إسعافات أولية",
-        "التأكد من الوقود قبل الانطلاق"
-    )
-    val checked = remember { mutableStateListOf<Boolean>().apply {
-        tasks.indices.forEach { index -> add(prefs.getBoolean("trip_check_$index", false)) }
-    } }
-    val done = checked.count { it }
-    PageColumn {
-        SectionTitle("قائمة فحص قبل السفر 🧳", "علّم على كل خطوة بعد التأكد منها")
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF24364A)), shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("جاهزية الرحلة", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("$done من ${tasks.size} مكتمل", color = Gold, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                LinearProgressIndicator(progress = done.toFloat() / tasks.size, modifier = Modifier.fillMaxWidth(), color = Gold, trackColor = SurfaceDark)
+        FeatureCard("موسوعة علامات الطبلون", "ارجع لكل الرموز والتفاصيل", Icons.Default.Warning, Amber, onOpenWarnings)
+        FeatureCard("قائمة فحص قبل السفر", "الإطارات، السوائل، الأنوار، والفرامل", Icons.Default.Checklist, Mint) {
+            android.widget.Toast.makeText(context, "افحص الإطارات والسوائل والأنوار والفرامل وأحزمة الأمان قبل السفر.", android.widget.Toast.LENGTH_LONG).show()
+        }
+        FeatureCard("اسأل دربك بالصوت", "إملاء السؤال باستخدام التعرف على الكلام", Icons.Default.Mic, Cyan) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-IQ")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "احچي سؤالك عن السيارة")
+            }
+            try { context.startActivity(intent) } catch (_: Exception) {
+                android.widget.Toast.makeText(context, "خدمة التعرف على الكلام غير متوفرة على هذا الجهاز.", android.widget.Toast.LENGTH_LONG).show()
             }
         }
-        tasks.forEachIndexed { index, task ->
-            Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(13.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = checked[index], onCheckedChange = {
-                        checked[index] = it
-                        prefs.edit().putBoolean("trip_check_$index", it).apply()
-                    }, colors = CheckboxDefaults.colors(checkedColor = Gold))
-                    Text(task, color = if (checked[index]) Muted else Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                }
-            }
-        }
-        OutlinedButton(onClick = {
-            for (i in checked.indices) {
-                checked[i] = false
-                prefs.edit().putBoolean("trip_check_$i", false).apply()
-            }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text("إعادة ضبط القائمة")
-        }
-        Text("هذه القائمة تذكيرية ولا تغني عن الفحص الفني، خصوصاً قبل السفر لمسافات طويلة.", color = Muted, fontSize = 11.sp)
     }
 }
