@@ -263,15 +263,53 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF24364A)), shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("طريقك أأمن ويانه 🚘", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    Text("معلومات مبسطة عن سيارتك، صيانتها، والطوارئ على الطريق.", color = Color.White, fontSize = 14.sp)
+            Box(
+                Modifier.fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF304B62), Color(0xFF1D2B3B), Color(0xFF202A36))
+                        ),
+                        RoundedCornerShape(26.dp)
+                    )
+                    .border(1.dp, Color(0xFF526B7E).copy(alpha = 0.45f), RoundedCornerShape(26.dp))
+            ) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(14.dp)
+                        .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text("DRIVE SMART  •  IRAQ", color = Color(0xFFFFD77A), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
+                Column(Modifier.fillMaxWidth().padding(start = 18.dp, top = 58.dp, end = 18.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("كل مشوار إله درب…\nوخلي دربك آمن", color = Color.White, fontSize = 25.sp, lineHeight = 32.sp, fontWeight = FontWeight.Black)
+                    Text("معلومات سيارتك، صيانتها، ومساعدتك وقت الحاجة — كلها بمكان واحد.", color = Color(0xFFD3DEE8), fontSize = 13.sp, lineHeight = 20.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = onOpenMaintenance, label = { Text("سجل الصيانة") }, leadingIcon = { Icon(Icons.Default.Build, null) })
-                        AssistChip(onClick = onOpenEmergency, label = { Text("الطوارئ") }, leadingIcon = { Icon(Icons.Default.Phone, null) })
+                        Button(
+                            onClick = onOpenMaintenance,
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background),
+                            shape = RoundedCornerShape(13.dp)
+                        ) {
+                            Icon(Icons.Default.Build, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("صيانة سيارتي", fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenEmergency,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(13.dp)
+                        ) {
+                            Icon(Icons.Default.Phone, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("مساعدة الطريق", color = Color.White)
+                        }
                     }
                 }
+                Icon(
+                    Icons.Default.DirectionsCar,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.07f),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 8.dp).size(100.dp)
+                )
             }
         }
         item {
