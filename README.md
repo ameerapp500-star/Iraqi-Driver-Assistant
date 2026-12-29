@@ -10,6 +10,7 @@ Arabic-first Android companion for everyday drivers, built with Kotlin and Jetpa
 - Emergency dial shortcuts and map search shortcut for nearby workshops.
 - Shareable road-alert message composer (uses Android share sheet; not a live traffic network).
 - Pre-trip checklist with progress indicator.
+- Daily rotating safety challenge, locally saved points and shareable challenge cards.
 - Arabic right-to-left interface; no account required.
 
 ## Privacy by design
