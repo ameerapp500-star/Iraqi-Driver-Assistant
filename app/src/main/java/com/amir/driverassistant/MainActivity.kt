@@ -7,6 +7,15 @@ import java.util.Calendar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -84,10 +93,11 @@ private val warningSigns = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DriverAssistantApp() {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("الرئيسية", "الصيانة", "الحاسبات", "الطوارئ", "السفر")
-    val icons = listOf(Icons.Default.Home, Icons.Default.Build, Icons.Default.Calculate, Icons.Default.Phone, Icons.Default.DirectionsCar)
-
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(1850)
+        showSplash = false
+    }
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Gold,
@@ -98,46 +108,112 @@ fun DriverAssistantApp() {
             onSurface = Color.White
         )
     ) {
-        Scaffold(
-            containerColor = Background,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text("دربك", color = Gold, fontWeight = FontWeight.Black, fontSize = 21.sp)
-                            Text("مساعد السائق العراقي", color = Muted, fontSize = 11.sp)
+        AnimatedVisibility(
+            visible = showSplash,
+            enter = fadeIn(),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 8 })
+        ) {
+            DarbakSplash()
+        }
+        if (!showSplash) DarbakMainContent()
+    }
+}
+
+@Composable
+private fun DarbakSplash() {
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(Color(0xFF10151D), Color(0xFF1B2B3D), Color(0xFF10151D))
+            )
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(15.dp)) {
+            Box(
+                Modifier.size(112.dp)
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFFFFD77A), Color(0xFFB77B20))),
+                        RoundedCornerShape(34.dp)
+                    )
+                    .border(1.dp, Color(0xFFFFE7AF), RoundedCornerShape(34.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = Color(0xFF17202B), modifier = Modifier.size(64.dp))
+            }
+            Text("دربك", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("طريقك أأمن… وكل مشوار محسوب", color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(3) { Box(Modifier.size(6.dp).background(Gold, RoundedCornerShape(50))) }
+            }
+        }
+        Text(
+            "مساعدك الذكي على الطريق",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp),
+            color = Muted, fontSize = 11.sp, letterSpacing = 1.sp
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DarbakMainContent() {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = listOf("الرئيسية", "الصيانة", "الحاسبات", "الطوارئ", "السفر")
+    val icons = listOf(Icons.Default.Home, Icons.Default.Build, Icons.Default.Calculate, Icons.Default.Phone, Icons.Default.DirectionsCar)
+
+    Scaffold(
+        containerColor = Background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(
+                            Modifier.size(38.dp).background(
+                                Brush.linearGradient(listOf(Color(0xFFFFD77A), Color(0xFFB77B20))),
+                                RoundedCornerShape(12.dp)
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = Background, modifier = Modifier.size(23.dp))
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceDark)
-                )
-            },
-            bottomBar = {
-                NavigationBar(containerColor = SurfaceDark) {
-                    tabs.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            icon = { Icon(icons[index], contentDescription = label) },
-                            label = { Text(label, fontSize = 10.sp) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Background,
-                                selectedIndicatorColor = Gold,
-                                unselectedIconColor = Muted,
-                                unselectedTextColor = Muted
-                            )
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text("دربك", color = Gold, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                            Text("مساعد السائق العراقي", color = Muted, fontSize = 10.sp)
+                        }
                     }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Background)
+            )
+        },
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF151E29), tonalElevation = 0.dp) {
+                tabs.forEachIndexed { index, label ->
+                    NavigationBarItem(
+                        selected = tab == index,
+                        onClick = { tab = index },
+                        icon = { Icon(icons[index], contentDescription = label, modifier = Modifier.size(21.dp)) },
+                        label = { Text(label, fontSize = 10.sp, fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Background,
+                            selectedIndicatorColor = Gold,
+                            selectedTextColor = Gold,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
+                    )
                 }
             }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
-                when (tab) {
-                    0 -> HomeScreen(onOpenWarnings = { tab = 0 }, onOpenMaintenance = { tab = 1 }, onOpenEmergency = { tab = 3 })
-                    1 -> MaintenanceScreen()
-                    2 -> CalculatorsScreen()
-                    3 -> EmergencyScreen()
-                    else -> TripScreen()
-                }
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            when (tab) {
+                0 -> HomeScreen(onOpenWarnings = { tab = 0 }, onOpenMaintenance = { tab = 1 }, onOpenEmergency = { tab = 3 })
+                1 -> MaintenanceScreen()
+                2 -> CalculatorsScreen()
+                3 -> EmergencyScreen()
+                else -> TripScreen()
             }
         }
     }
@@ -146,7 +222,7 @@ fun DriverAssistantApp() {
 @Composable
 private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Background).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF10151D), Color(0xFF131D29)))).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content
     )
