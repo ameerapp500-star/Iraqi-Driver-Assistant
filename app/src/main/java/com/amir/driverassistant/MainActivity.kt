@@ -195,13 +195,7 @@ private fun DarbakMainContent() {
                         onClick = { tab = index },
                         icon = { Icon(icons[index], contentDescription = label, modifier = Modifier.size(21.dp)) },
                         label = { Text(label, fontSize = 10.sp, fontWeight = if (tab == index) FontWeight.Bold else FontWeight.Normal) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Background,
-                            selectedIndicatorColor = Gold,
-                            selectedTextColor = Gold,
-                            unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
-                        )
+                        colors = NavigationBarItemDefaults.colors()
                     )
                 }
             }
