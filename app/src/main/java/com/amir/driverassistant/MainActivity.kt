@@ -3,6 +3,7 @@ package com.amir.driverassistant
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import java.util.Calendar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -50,6 +51,17 @@ private data class WarningInfo(
     val color: Color,
     val meaning: String,
     val action: String
+)
+
+private val dailyChallenges = listOf(
+    "افحص ضغط الإطارات وهي باردة وفق الملصق الموجود على باب السيارة.",
+    "تأكد من عمل أضواء الفرامل والإشارات قبل القيادة.",
+    "افحص مستوى زيت المحرك بالطريقة المذكورة في دليل المالك.",
+    "تأكد من وجود إطار احتياطي سليم وأدوات تبديل مناسبة.",
+    "نظّف الزجاج والمرايا وتأكد من سلامة المسّاحات.",
+    "تأكد من ربط أحزمة الأمان لجميع الركاب.",
+    "افحص عدم وجود تسرب واضح تحت السيارة قبل الانطلاق.",
+    "راجع تاريخ آخر صيانة لفرامل السيارة."
 )
 
 private val warningSigns = listOf(
@@ -162,6 +174,11 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
     val filtered = warningSigns.filter { it.title.contains(query, true) || it.meaning.contains(query, true) }
     val hasVehicle = carMake.isNotBlank() || carModel.isNotBlank() || carYear.isNotBlank()
     val vehicleSummary = listOf(carMake, carModel, carYear).filter { it.isNotBlank() }.joinToString(" ")
+    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    val challengeKey = "${Calendar.getInstance().get(Calendar.YEAR)}-$dayOfYear"
+    var challengeDone by rememberSaveable(challengeKey) { mutableStateOf(prefs.getBoolean("challenge_done_$challengeKey", false)) }
+    var challengePoints by rememberSaveable { mutableIntStateOf(prefs.getInt("challenge_points", 0)) }
+    val dailyChallenge = dailyChallenges[dayOfYear % dailyChallenges.size]
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Background),
@@ -201,6 +218,37 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
                             ) { Text("مشاركة البطاقة") }
                         }
                     }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF263B35)), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("تحدي دربك اليوم 🎯", color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                        Text("$challengePoints نقطة", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Text(dailyChallenge, color = Color.White, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                prefs.edit().putBoolean("challenge_done_$challengeKey", true)
+                                    .putInt("challenge_points", challengePoints + 10).apply()
+                                challengePoints += 10
+                                challengeDone = true
+                            },
+                            enabled = !challengeDone,
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
+                        ) { Text(if (challengeDone) "أكملت التحدي ✓" else "أنجزت التحدي +10") }
+                        OutlinedButton(onClick = {
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "🎯 تحدي دربك اليوم:\n$dailyChallenge\nخلّينا نسوق بأمان. #دربك")
+                            }
+                            context.startActivity(Intent.createChooser(share, "مشاركة تحدي اليوم"))
+                        }) { Text("شارك التحدي") }
+                    }
+                    Text("النقاط تُحفظ على جهازك، والتحدي يتجدد يومياً.", color = Muted, fontSize = 11.sp)
                 }
             }
         }
