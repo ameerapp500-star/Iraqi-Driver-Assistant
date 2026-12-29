@@ -150,9 +150,18 @@ private fun SectionTitle(title: String, subtitle: String? = null) {
 
 @Composable
 private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit, onOpenEmergency: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("driver_assistant", 0) }
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<WarningInfo?>(null) }
+    var showVehicleDialog by rememberSaveable { mutableStateOf(false) }
+    var carMake by rememberSaveable { mutableStateOf(prefs.getString("car_make", "") ?: "") }
+    var carModel by rememberSaveable { mutableStateOf(prefs.getString("car_model", "") ?: "") }
+    var carYear by rememberSaveable { mutableStateOf(prefs.getString("car_year", "") ?: "") }
+    var carPlate by rememberSaveable { mutableStateOf(prefs.getString("car_plate", "") ?: "") }
     val filtered = warningSigns.filter { it.title.contains(query, true) || it.meaning.contains(query, true) }
+    val hasVehicle = carMake.isNotBlank() || carModel.isNotBlank() || carYear.isNotBlank()
+    val vehicleSummary = listOf(carMake, carModel, carYear).filter { it.isNotBlank() }.joinToString(" ")
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Background),
@@ -167,6 +176,30 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(onClick = onOpenMaintenance, label = { Text("سجل الصيانة") }, leadingIcon = { Icon(Icons.Default.Build, null) })
                         AssistChip(onClick = onOpenEmergency, label = { Text("الطوارئ") }, leadingIcon = { Icon(Icons.Default.Phone, null) })
+                    }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (hasVehicle) "سيارتي 🚘" else "أضف سيارتك 🚘", color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(if (hasVehicle) vehicleSummary else "احفظ نوع سيارتك حتى تكون بياناتها جاهزة عند الحاجة.", color = Color.White, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { showVehicleDialog = true }) { Text(if (hasVehicle) "تعديل البيانات" else "إضافة سيارة") }
+                        if (hasVehicle) {
+                            Button(
+                                onClick = {
+                                    val share = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, "بطاقة سيارتي - دربك")
+                                        putExtra(Intent.EXTRA_TEXT, "🚘 بطاقة سيارتي من تطبيق دربك\\nالسيارة: $vehicleSummary\\nرقم اللوحة: ${carPlate.ifBlank { "غير مضاف" }}\\n#دربك #مساعد_السائق")
+                                    }
+                                    context.startActivity(Intent.createChooser(share, "مشاركة بطاقة السيارة"))
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
+                            ) { Text("مشاركة البطاقة") }
+                        }
                     }
                 }
             }
@@ -202,6 +235,31 @@ private fun HomeScreen(onOpenWarnings: () -> Unit, onOpenMaintenance: () -> Unit
         item {
             Text("تنبيه: ألوان ومعاني العلامات قد تختلف حسب نوع السيارة وسنتها. دليل المالك والفحص الفني هما المرجع.", color = Muted, fontSize = 11.sp)
         }
+    }
+
+    if (showVehicleDialog) {
+        AlertDialog(
+            onDismissRequest = { showVehicleDialog = false },
+            containerColor = SurfaceDark,
+            title = { Text("بيانات سيارتي", color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(carMake, { carMake = it }, label = { Text("الشركة (مثلاً Toyota)") }, singleLine = true)
+                    OutlinedTextField(carModel, { carModel = it }, label = { Text("الموديل (مثلاً Camry)") }, singleLine = true)
+                    OutlinedTextField(carYear, { carYear = it.filter(Char::isDigit).take(4) }, label = { Text("سنة الصنع") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(carPlate, { carPlate = it }, label = { Text("رقم اللوحة (اختياري)") }, singleLine = true)
+                    Text("تبقى البيانات محفوظة على هذا الجهاز فقط، ورقم اللوحة اختياري.", color = Muted, fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    prefs.edit().putString("car_make", carMake.trim()).putString("car_model", carModel.trim())
+                        .putString("car_year", carYear.trim()).putString("car_plate", carPlate.trim()).apply()
+                    showVehicleDialog = false
+                }) { Text("حفظ", color = Gold) }
+            },
+            dismissButton = { TextButton(onClick = { showVehicleDialog = false }) { Text("إلغاء", color = Muted) } }
+        )
     }
 
     selected?.let { sign ->
@@ -319,6 +377,7 @@ private data class EmergencyContact(val name: String, val number: String, val no
 @Composable
 private fun EmergencyScreen() {
     val context = LocalContext.current
+    var roadIssue by rememberSaveable { mutableStateOf("") }
     val contacts = listOf(
         EmergencyContact("الشرطة", "104", "للحالات الأمنية والبلاغات"),
         EmergencyContact("الإسعاف", "122", "للحالات الطبية الطارئة"),
@@ -352,6 +411,25 @@ private fun EmergencyScreen() {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF315C79))
         ) { Icon(Icons.Default.Map, null); Spacer(Modifier.width(8.dp)); Text("ابحث عن ورشة قريبة") }
+        Divider(color = SurfaceDark)
+        SectionTitle("شارك تنبيهاً عن الطريق", "أنشئ رسالة جاهزة وأرسلها للمجموعات أو أصدقائك")
+        OutlinedTextField(
+            value = roadIssue, onValueChange = { roadIssue = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("اكتب وصف الحالة: حفرة، إغلاق، عطل...") }, minLines = 2
+        )
+        Button(
+            onClick = {
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "تنبيه طريق")
+                    putExtra(Intent.EXTRA_TEXT, "⚠️ تنبيه طريق من دربك\\n$roadIssue\\nيرجى التأكد من الحالة قبل إعادة النشر. #دربك")
+                }
+                context.startActivity(Intent.createChooser(share, "مشاركة تنبيه الطريق"))
+            },
+            enabled = roadIssue.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
+        ) { Text("مشاركة التنبيه") }
+        Text("المشاركة ترسل النص عبر التطبيقات الموجودة على جهازك؛ لا يوجد حالياً بث مباشر أو خريطة بلاغات مجتمعية داخل التطبيق.", color = Muted, fontSize = 11.sp)
         Text("ملاحظة: الأرقام أعلاه معلومات إرشادية؛ تحقق من توفرها وتحديثها في محافظتك. في الخطر المباشر استخدم رقم الطوارئ الرسمي المحلي.", color = Muted, fontSize = 11.sp)
     }
 }
